@@ -1,0 +1,598 @@
+{
+ "id": "veilleVideo00001",
+ "name": "Veille vidéo : un lien → des fiches",
+ "active": false,
+ "nodes": [
+  {
+   "id": "b00",
+   "name": "Lien reçu du bot",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    200
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "veille",
+    "authentication": "headerAuth",
+    "responseMode": "lastNode",
+    "options": {}
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   },
+   "webhookId": "veille-lien-recu"
+  },
+  {
+   "id": "b01",
+   "name": "Essai à la main",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    420
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "b02",
+   "name": "Lien à traiter",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    240,
+    300
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "a1",
+       "name": "lien",
+       "type": "string",
+       "value": "={{ $json.body?.lien ?? 'https://www.tiktok.com/@compte/video/123' }}"
+      },
+      {
+       "id": "a2",
+       "name": "message",
+       "type": "number",
+       "value": "={{ $json.body?.message ?? 0 }}"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "b03",
+   "name": "1 · Télécharger",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    480,
+    300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/etape/recuperer",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ lien: $('Lien à traiter').first().json.lien }) }}",
+    "options": {
+     "timeout": 1800000
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000
+  },
+  {
+   "id": "b04",
+   "name": "2 · Transcrire la voix",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    720,
+    300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/etape/voix",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ id: $('1 · Télécharger').first().json.id }) }}",
+    "options": {
+     "timeout": 1800000
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   }
+  },
+  {
+   "id": "b05",
+   "name": "3 · Lire l'écran",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    960,
+    300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/etape/ecran",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ id: $('1 · Télécharger').first().json.id }) }}",
+    "options": {
+     "timeout": 1800000
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   }
+  },
+  {
+   "id": "b06",
+   "name": "4 · Rédiger avec ton IA",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1220,
+    140
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/etape/perso",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ id: $('1 · Télécharger').first().json.id }) }}",
+    "options": {
+     "timeout": 1800000
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "b07",
+   "name": "4 bis · OpenRouter",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1220,
+    320
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/etape/openrouter",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ id: $('1 · Télécharger').first().json.id }) }}",
+    "options": {
+     "timeout": 1800000
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "b08",
+   "name": "Secours 1 · OpenCode",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1460,
+    480
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/etape/opencode",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ id: $('1 · Télécharger').first().json.id }) }}",
+    "options": {
+     "timeout": 1800000
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "b09",
+   "name": "Secours 2 · Google Gemini",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1700,
+    640
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/etape/google",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ id: $('1 · Télécharger').first().json.id }) }}",
+    "options": {
+     "timeout": 1800000
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "b10",
+   "name": "Secours 3 · Fiche brute sans IA",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1940,
+    800
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/etape/brute",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ id: $('1 · Télécharger').first().json.id }) }}",
+    "options": {
+     "timeout": 1800000
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000
+  },
+  {
+   "id": "b11",
+   "name": "5 · Vérifier les liens",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2220,
+    300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/etape/verifier",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ id: $('1 · Télécharger').first().json.id }) }}",
+    "options": {
+     "timeout": 1800000
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000
+  },
+  {
+   "id": "b12",
+   "name": "6 · Envoyer sur Telegram",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2460,
+    300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/etape/envoyer",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ id: $('1 · Télécharger').first().json.id, message: $('Lien à traiter').first().json.message }) }}",
+    "options": {
+     "timeout": 1800000
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "veilleJetonLocal",
+     "name": "Veille : jeton local"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000
+  },
+  {
+   "id": "b13",
+   "name": "Note 1",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    -60
+   ],
+   "parameters": {
+    "content": "## Départ\nLe **bot Telegram** envoie ici chaque lien que tu partages.\n\n**Pour essayer** : clique sur *Execute workflow*. Le lien d'essai se change dans *Lien à traiter*.",
+    "width": 480,
+    "height": 220,
+    "color": 4
+   }
+  },
+  {
+   "id": "b14",
+   "name": "Note 2",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    460,
+    -60
+   ],
+   "parameters": {
+    "content": "## Travail sur ton PC\nChaque bloc appelle une étape du script Python. **Double-clique sur un bloc** après une exécution pour voir ce qui est entré et sorti.\n\nUne vidéo déjà traitée passe en un instant : tout est gardé en cache.",
+    "width": 680,
+    "height": 220,
+    "color": 5
+   }
+  },
+  {
+   "id": "b15",
+   "name": "Note 3",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1200,
+    -60
+   ],
+   "parameters": {
+    "content": "## Rédaction et secours\nChaque bloc a **deux sorties** : *Success* (réussi) et *Error* (en panne).\n\nTon IA (si elle est réglée) → OpenRouter → OpenCode → Google Gemini → fiche brute, sans IA. Tu reçois toujours quelque chose, et une fiche brute est refaite plus tard.",
+    "width": 920,
+    "height": 220,
+    "color": 3
+   }
+  },
+  {
+   "id": "b16",
+   "name": "Note 4",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2180,
+    -60
+   ],
+   "parameters": {
+    "content": "## Contrôle et envoi\nLes dépôts sont vérifiés sur GitHub avant l'envoi. C'est ce qui rend le résultat fiable.",
+    "width": 480,
+    "height": 220,
+    "color": 6
+   }
+  }
+ ],
+ "connections": {
+  "Lien reçu du bot": {
+   "main": [
+    [
+     {
+      "node": "Lien à traiter",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Essai à la main": {
+   "main": [
+    [
+     {
+      "node": "Lien à traiter",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lien à traiter": {
+   "main": [
+    [
+     {
+      "node": "1 · Télécharger",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "1 · Télécharger": {
+   "main": [
+    [
+     {
+      "node": "2 · Transcrire la voix",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "2 · Transcrire la voix": {
+   "main": [
+    [
+     {
+      "node": "3 · Lire l'écran",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "3 · Lire l'écran": {
+   "main": [
+    [
+     {
+      "node": "4 · Rédiger avec ton IA",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "4 · Rédiger avec ton IA": {
+   "main": [
+    [
+     {
+      "node": "5 · Vérifier les liens",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "4 bis · OpenRouter",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "4 bis · OpenRouter": {
+   "main": [
+    [
+     {
+      "node": "5 · Vérifier les liens",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Secours 1 · OpenCode",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Secours 1 · OpenCode": {
+   "main": [
+    [
+     {
+      "node": "5 · Vérifier les liens",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Secours 2 · Google Gemini",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Secours 2 · Google Gemini": {
+   "main": [
+    [
+     {
+      "node": "5 · Vérifier les liens",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Secours 3 · Fiche brute sans IA",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Secours 3 · Fiche brute sans IA": {
+   "main": [
+    [
+     {
+      "node": "5 · Vérifier les liens",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "5 · Vérifier les liens": {
+   "main": [
+    [
+     {
+      "node": "6 · Envoyer sur Telegram",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "pinData": {},
+ "meta": {}
+}

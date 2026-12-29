@@ -1,0 +1,32 @@
+[Unit]
+Description=Bot Telegram veille vidéo (liens -> fiches)
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=@DOSSIER@
+ExecStart=@DOSSIER@/.venv/bin/python -u bot.py
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=XDG_CACHE_HOME=@DOSSIER@/donnees/.cache
+Environment=HF_HOME=%h/.cache/huggingface
+Environment=HF_HUB_OFFLINE=1
+Restart=always
+RestartSec=15
+Nice=10
+MemoryMax=3G
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+# Le dossier personnel est remplacé par un dossier vide ; seuls ces chemins existent pour le bot.
+ProtectHome=tmpfs
+BindPaths=@DOSSIER@
+BindPaths=-%h/.local/share/opencode -%h/.local/state/opencode -%h/.cache/opencode
+BindReadOnlyPaths=-@CLES@ -%h/.opencode/bin
+BindReadOnlyPaths=%h/.cache/huggingface/hub/models--istupakov--silero-vad-onnx %h/.cache/huggingface/hub/blobs
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# Piloter Docker revient à être root : le bot n'y touche pas, il pose un drapeau pour veille-n8n.path.
+InaccessiblePaths=-/run/docker.sock -/run/podman
+CapabilityBoundingSet=
+LockPersonality=yes
+
+[Install]
+WantedBy=default.target

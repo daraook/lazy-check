@@ -1,0 +1,27 @@
+# n8n du projet veille vidéo. Accessible seulement depuis ce PC : http://localhost:5678
+name: veille
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.31.4
+    container_name: veille-n8n
+    restart: "no"  # allumé à la demande ; mets unless-stopped pour le laisser toujours actif
+    network_mode: host
+    mem_limit: 900m
+    tmpfs: ["/tmp"]
+    environment:
+      N8N_LISTEN_ADDRESS: 127.0.0.1
+      N8N_HOST: localhost
+      WEBHOOK_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: ${TZ:-UTC}
+      TZ: ${TZ:-UTC}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      EXECUTIONS_DATA_MAX_AGE: "336"
+      N8N_COMMUNITY_PACKAGES_ENABLED: "false"
+      N8N_DISABLED_MODULES: mcp-registry
+    volumes:
+      - veille_n8n:/home/node/.n8n
+volumes:
+  veille_n8n:

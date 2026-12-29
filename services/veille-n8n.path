@@ -1,0 +1,8 @@
+[Unit]
+Description=Allume n8n quand le bot reçoit un lien
+
+[Path]
+PathExists=@DOSSIER@/donnees/.n8n_voulu
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,8 @@
+[Unit]
+Description=n8n à la demande (s'éteint après quelques minutes sans lien)
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=@DOSSIER@
+ExecStart=@DOSSIER@/.venv/bin/python -u n8n/a_la_demande.py
+Nice=10

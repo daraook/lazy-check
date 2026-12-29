@@ -1,0 +1,15 @@
+.venv/
+modeles/
+donnees/
+essai/
+.env
+__pycache__/
+# Personnel ou généré
+fiches.md
+handoff/
+sauvegardes/
+.~lock.*
+
+README.perso.md
+reglages.local.json
+cookies*.txt
