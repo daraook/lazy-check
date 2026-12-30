@@ -30,7 +30,9 @@ Et puis :
 - 🔎 **De quoi juger.** Lien retrouvé et contrôlé, étoiles GitHub, licence, date de mise à jour, projet archivé ou non, et réserves citées dans la vidéo.
 - 🔌 **Ton IA, pas la nôtre.** Une API gratuite, payante, un modèle local ou l'agent que tu utilises déjà.
 
-Le projet est pensé pour **l'informatique, la cybersécurité et le réseau**. Il fonctionne aussi sur d'autres sujets, mais la recherche de liens y sera moins précise, car elle s'appuie beaucoup sur GitHub.
+Le projet est surtout pensé pour **l'informatique, la cybersécurité et le réseau**, mais **tu peux l'adapter à tout domaine où les réseaux sociaux regorgent de ressources** : IA, trading, électronique… Tout dépend de ton besoin.
+
+Il fonctionne déjà sur d'autres sujets, mais la recherche de liens y est moins précise, car elle s'appuie beaucoup sur GitHub. Ce n'est pas une fatalité : cette recherche peut être adaptée dans le code pour interroger les sources de ton domaine.
 
 ## Un exemple
 
@@ -161,8 +163,9 @@ Les offres gratuites peuvent conserver ce qu'elles reçoivent : lis leurs condit
 
 - Les plateformes changent souvent leurs règles : un site qui marche aujourd'hui peut bloquer demain.
 - Les vidéos privées ne sont pas prises en charge. Si une publication contient plusieurs vidéos, seule la première est lue.
-- Compte 2 à 6 minutes par vidéo sur un processeur portable de 2017.
-- La transcription couvre 25 langues européennes. Les fiches sont rédigées en français.
+- Compte 2 à 9 minutes par vidéo. C'est mesuré sur un processeur portable de 2017 (Intel Core i5-8250U, 8 threads, jusqu'à 3,4 GHz) : une machine plus récente devrait faire mieux.
+- La transcription couvre 25 langues européennes. Cette limite vient du modèle utilisé ici, `parakeet-tdt-0.6b-v3`. Tu peux le remplacer dans le code par un autre, comme Whisper : les langues couvertes, la précision et la vitesse dépendront alors de ce modèle. Renseigne-toi avant de choisir.
+- Les fiches sont rédigées en français. La langue est fixée dans la consigne donnée à l'IA, que tu peux aussi modifier.
 - **Un lien contrôlé n'est pas un audit.** Vérifie l'adresse avant de télécharger ou d'installer quoi que ce soit.
 - Certaines plateformes interdisent le téléchargement automatique. Respecte leurs règles et les droits des créateurs.
 

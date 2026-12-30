@@ -32,7 +32,9 @@ And then:
 - 🔎 **Enough to judge.** Link found and checked, GitHub stars, licence, last update, archived or not, and any caveats mentioned in the video.
 - 🔌 **Your AI, not ours.** A free or paid API, a local model, or the agent you already use.
 
-The project is designed for **IT, cybersecurity and networking**. It works on other topics too, but link search will be less accurate there because it relies heavily on GitHub.
+The project is mainly designed for **IT, cybersecurity and networking**, but **you can adapt it to any field where social media is full of resources**: AI, trading, electronics… It all depends on what you need.
+
+It already works on other topics, but link search is less accurate there because it relies heavily on GitHub. That isn't set in stone: the search can be adapted in the code to query the sources used in your field.
 
 ## Example
 
@@ -195,8 +197,9 @@ Free tiers may keep what they receive, so read their terms. Protections and thei
 
 - Platforms change their rules often: a site that works today may block you tomorrow.
 - Private videos are not supported. If a post contains several videos, only the first one is read.
-- Expect 2 to 6 minutes per video on a 2017 laptop CPU.
-- Transcription covers 25 European languages. Cards are written in French.
+- Expect 2 to 9 minutes per video. This was measured on a 2017 laptop CPU (Intel Core i5-8250U, 8 threads, up to 3.4 GHz), so a more recent machine should do better.
+- Transcription covers 25 European languages. This limit comes from the model used here, `parakeet-tdt-0.6b-v3`. You can replace it in the code with another one, such as Whisper: language coverage, accuracy and speed will then depend on that model. Do some research before choosing.
+- Cards are written in French. The language is set in the prompt given to the AI, which you can also edit.
 - **A checked link is not an audit.** Verify the address before downloading or installing anything.
 - Some platforms forbid automated downloads. Respect their rules and creators' rights.
 
