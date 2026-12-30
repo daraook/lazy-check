@@ -14,6 +14,12 @@ The heavy lifting happens on your own machine, **no GPU needed**, and free AI ti
 
 > **Language note:** cards, bot messages and detailed guides are currently in French. Videos can be in any of 25 European languages. Output in other languages is on the [roadmap](#roadmap), and help is welcome.
 
+<p align="center">
+  <img src="docs/images/demo.en.gif" width="300" alt="A TikTok link is sent to the Telegram bot. Five minutes later, six tools and one resource arrive, each with its link.">
+  <br>
+  <sub>Filmed on a real phone. The wait, about 5 minutes here, is cut and the scrolling slightly sped up.</sub>
+</p>
+
 ## The problem
 
 With a well-trained feed, you come across real gems every day: a GitHub repo, a security tool, a networking tip, a free course. So you take a screenshot, save the video, and tell yourself you'll look at it later.

@@ -12,6 +12,12 @@ Le gros du travail se fait sur ta machine, **sans carte graphique**, et des offr
 
 [Le problème](#le-problème) · [Exemple](#un-exemple) · [Sites](#sites-pris-en-charge) · [Démarrage rapide](#démarrage-rapide) · [Choisir son IA](#branche-lia-que-tu-veux) · [Vie privée](#vie-privée-et-sécurité) · [Feuille de route](#feuille-de-route) · [Contribuer](#contribuer)
 
+<p align="center">
+  <img src="docs/images/demo.fr.gif" width="300" alt="Un lien TikTok est envoyé au bot Telegram. Cinq minutes plus tard, six outils et une ressource arrivent, chacun avec son lien.">
+  <br>
+  <sub>Filmé sur un vrai téléphone. L'attente, environ 5 minutes ici, est coupée et le défilement un peu accéléré.</sub>
+</p>
+
 ## Le problème
 
 Avec un fil bien réglé, on tombe chaque jour sur de vraies pépites : un dépôt GitHub, un outil de sécurité, une astuce réseau, un cours gratuit. Alors on fait une capture, on enregistre la vidéo, on se dit « je regarderai plus tard ».

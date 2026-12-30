@@ -13,3 +13,6 @@ sauvegardes/
 README.perso.md
 reglages.local.json
 cookies*.txt
+
+# Enregistrements bruts du téléphone (contacts, notifications) : jamais publiés
+docs/captures/*.mp4
