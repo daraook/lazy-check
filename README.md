@@ -38,7 +38,7 @@ Et puis :
 - 🔎 **De quoi juger.** Lien retrouvé et contrôlé, étoiles GitHub, licence, date de mise à jour, projet archivé ou non, et réserves citées dans la vidéo.
 - 🔌 **Ton IA, pas la nôtre.** Une API gratuite, payante, un modèle local ou l'agent que tu utilises déjà.
 
-Le projet est surtout pensé pour **l'informatique, la cybersécurité et le réseau**, mais **tu peux l'adapter à tout domaine où les réseaux sociaux regorgent de ressources** : IA, trading, électronique… Tout dépend de ton besoin.
+Le projet est surtout pensé pour **l'informatique, la cybersécurité et le réseau**, mais **tu peux l'adapter à tout domaine où les réseaux sociaux regorgent de ressources** : IA, trading, électronique, l'automobile… Tout dépend de ton besoin.
 
 Il fonctionne déjà sur d'autres sujets, mais la recherche de liens y est moins précise, car elle s'appuie beaucoup sur GitHub. Ce n'est pas une fatalité : cette recherche peut être adaptée dans le code pour interroger les sources de ton domaine.
 
