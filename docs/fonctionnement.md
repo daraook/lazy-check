@@ -6,10 +6,13 @@
 
 1. **Télécharger.** `yt-dlp` pour les vidéos, `gallery-dl` pour les publications en images.
 2. **Écouter.** `ffmpeg` extrait le son, Silero VAD repère les passages parlés, Parakeet TDT 0.6B v3 les transcrit.
-3. **Lire l'écran.** Une image par seconde, sans les quasi-doublons, 30 au maximum. RapidOCR en extrait le texte.
+3. **Lire l'écran.** Une image par seconde, sans les quasi-doublons : les 30 qui changent le plus d'abord, les autres à l'étape 7. RapidOCR en extrait le texte.
 4. **Rédiger.** L'IA reçoit les textes et, si elle les accepte, jusqu'à 6 images choisies. Elle répond en JSON.
 5. **Contrôler.** Le programme cherche et vérifie les liens lui-même.
 6. **Livrer.** Envoi sur Telegram et mise à jour de `fiches.md`.
+7. **Relire.** L'IA oublie parfois des noms, et jamais les mêmes. Une fois les fiches envoyées, le bot lit les images restantes, puis demande à l'IA ce qui manque. Les oublis deviennent des fiches, les noms cités en passant vont dans « Aussi cités ». Rien de ce qui existe n'est retiré. En cas de panne, il réessaie jusqu'à y arriver.
+
+La relecture coûte une requête d'IA de plus par vidéo. Ce qui n'a été ni bien entendu, ni affiché lisiblement peut encore manquer : le lien de la vidéo est toujours gardé. Pour relire les vidéos traitées avant cette version, 10 par jour : `.venv/bin/python veille.py --relire-anciennes`.
 
 Chaque étape est gardée dans `donnees/<id>/`. Relancer un lien reprend là où il s'était arrêté.
 

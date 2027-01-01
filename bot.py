@@ -87,7 +87,7 @@ def recevoir(m):
 
 # ---------- recherche ----------
 PAR_PAGE = 5
-ICONES = dict(outil="🛠", ressource="🎓", astuce="💡", tuto="📋", presentation="🎤", rien="🗑")
+ICONES = dict(outil="🛠", ressource="🎓", astuce="💡", tuto="📋", presentation="🎤", cites="🔖", rien="🗑")
 
 
 def demande(t, n):
@@ -121,10 +121,20 @@ def page(question, debut=0, n=None, sujet=False):
     question = " ".join(question.split())[:200]
     L, mode = (recherche.par_sujet(question), "tous") if sujet else recherche.chercher(question)
     dite = html.escape(question)
+    textes = []
+    if not sujet and not debut and (mode != "tous" or len(L) <= PAR_PAGE):
+        vus = {x["ref"].split(":")[0] for f in L for x in f["variantes"]} if mode == "tous" else ()
+        textes = [f"📼 <i>{html.escape(t if len(t) <= 200 else t[:199] + '…')}</i>\n🎬 {html.escape(u)}" for _, u, t in recherche.dans_les_textes(question, vus)[:3]]
+    if textes:
+        textes.insert(0, f"Dit ou écrit dans {'une vidéo' if len(textes) == 1 else 'ces vidéos'}, sans fiche à part :")
+    if not L and textes:
+        return "\n\n".join([f"🔎 <b>{dite}</b>", *textes]), n, None
     if not L:
         return f"Rien trouvé pour « {dite} ».\nEssaie un seul mot, ou /sujets pour voir ce que tu as.", n, None
     if len(L) == 1 and mode == "tous":
         blocs = en_entier(L[0])
+        if len(blocs) == 1 and sum(map(len, textes)) + len(blocs[0]) < 3900:
+            blocs[0] = "\n\n".join(blocs + textes)
         return blocs[0], n, [bouton("Voir en entier", "f:" + L[0]["ref"])] if len(blocs) > 1 else None
     debut = debut if 0 <= debut < len(L) else 0
     titre = f"🔎 <b>{dite}</b> · {len(L)} fiche{'s' if len(L) > 1 else ''}"
@@ -139,6 +149,9 @@ def page(question, debut=0, n=None, sujet=False):
     if len(L) > PAR_PAGE:
         titre += f" · {debut + 1} à {debut + len(vues)}" if mode == "tous" else ""
     lignes = [titre] + [resultat(i, f) for i, f in enumerate(vues, debut + 1)]
+    lignes[1:1] = textes if mode != "tous" else []  # ces mots exacts valent mieux que des fiches proches
+    if mode == "tous":
+        lignes += textes
     lignes.append("Touche un numéro pour ouvrir la fiche." if fleches or len(L) <= PAR_PAGE else "Ajoute un mot pour réduire la liste.")
     return "\n\n".join(lignes), n, [r for r in ([b for i, f in enumerate(vues, debut + 1) for b in bouton(str(i), "f:" + f["ref"])], fleches) if r]
 
@@ -160,12 +173,7 @@ def en_entier(f):
     f = dict(f, etapes=list(dict.fromkeys(e for x in V for e in x.get("etapes") or [])), limites=" / ".join(sans_double("limites")))
     plus = [f"➕ {x.get('categorie') or 'Autre vidéo'} : {x.get('utilite')}" for x in V[1:] if (x.get("categorie"), x.get("utilite")) != (f.get("categorie"), f.get("utilite"))]
     plus += ["🗣 La vidéo dit : " + t for t in sans_double("dit_par_la_video")] + ["🎬 " + s for s in sans_double("source") if s != f.get("source")]
-    blocs = [""]
-    for l in [*fiche_html(f).split("\n"), *(html.escape(" ".join(p.split())) for p in plus)]:
-        if blocs[-1] and len(blocs[-1]) + len(l) > 3900:
-            blocs.append("")
-        blocs[-1] += ("\n" if blocs[-1] else "") + l
-    return blocs
+    return couper("\n".join([fiche_html(f), *(html.escape(" ".join(p.split())) for p in plus)]))
 
 
 def liste_sujets(n=None):
@@ -228,9 +236,11 @@ def ecouter():
 
 
 # ---------- réponse ----------
-def fiche_html(f, court=False):
+def fiche_html(f):
     e = lambda s: html.escape(str(s or ""))
     icone = ICONES[f["type"]]
+    if f["type"] == "cites":
+        return "\n".join([f"{icone} <b>Aussi cités dans cette vidéo</b>"] + ["• " + e(" ".join(x.split())) for x in f["etapes"]] + ["🎬 " + e(f["source"])])
     L = [f"{icone} <b>{e(f['nom'] or 'Rien d’utile')}</b>" + (f" · {e(f['categorie'])}" if f["categorie"] else ""), e(f["utilite"])]
     if f.get("lien"):
         etoiles = f" · ⭐ {f['etoiles'] / 1000:.1f}k" if (f.get("etoiles") or 0) >= 1000 else f" · ⭐ {f['etoiles']}" if f.get("etoiles") is not None else ""
@@ -241,21 +251,30 @@ def fiche_html(f, court=False):
         L.append("❓ À toi de choisir :\n" + "\n".join(e(c) for c in f["candidats"]))
     elif f.get("statut_lien"):
         L.append("❓ Lien " + e(f["statut_lien"]))
-    if not court:
-        L += [f"{i}. {e(x)}" for i, x in enumerate(f["etapes"], 1)]
-        if f["limites"]:
-            L.append(f"<i>Réserves : {e(f['limites'])}</i>")
+    L += [f"{i}. {e(x)}" for i, x in enumerate(f["etapes"], 1)]
+    if f["limites"]:
+        L.append(f"<i>Réserves : {e(f['limites'])}</i>")
     L.append("🎬 " + e(f["source"]))
     return "\n".join(L)
+
+
+def couper(texte, limite=3900):
+    """Coupe entre deux lignes. Chaque balise s'ouvre et se ferme sur une même ligne."""
+    blocs = [""]
+    for l in texte.split("\n"):
+        if blocs[-1] and len(blocs[-1]) + len(l) + 1 > limite:
+            blocs.append("")
+        blocs[-1] += ("\n" if blocs[-1] else "") + l
+    return blocs
 
 
 def messages(fiches):
     """Regroupe les fiches en messages de moins de 4096 caractères (limite Telegram)."""
     blocs, cour = [], ""
     for f in fiches:
-        b = fiche_html(f, len(fiches) > 6)
-        if len(b) > 3800:
-            b = fiche_html(f, True)
+        *pleins, b = couper(fiche_html(f), 3800)  # toujours complète : ni étape ni réserve ne disparaît
+        if pleins:
+            blocs += ([cour] if cour else []) + pleins; cour = ""
         if cour and len(cour) + len(b) > 3800:
             blocs.append(cour); cour = ""
         cour += ("\n\n" if cour else "") + b
@@ -395,6 +414,94 @@ def synchroniser():
                 print("synchro ratée :", d.name, type(e).__name__, str(e)[:200], flush=True)
 
 
+# ---------- relecture : rattrape ce que l'IA a oublié, une fois les fiches envoyées ----------
+RELECTEUR = None
+ANCIENNES_PAR_JOUR = 10  # une requête d'IA chacune : il en faut pour les nouveaux liens
+
+
+def preparer_relecture():
+    """Au tout premier lancement, les anciennes vidéos ne sont pas relues : cela viderait le quota gratuit du jour."""
+    if not (v.DONNEES / ".relecture").exists():
+        for p in v.DONNEES.glob("*/fiches.json"):
+            v.ecrire(p.parent / "relecture.json", dict(etat="ignore"))
+        (v.DONNEES / ".relecture").touch()
+
+
+def lien_pret():
+    return any(x["apres"] <= time.time() for x in file_lire())
+
+
+def quota_anciennes(prendre=False):
+    """Reste-t-il de la place aujourd'hui pour relire une ancienne vidéo ?"""
+    p, jour = v.DONNEES / "relectures_du_jour.json", time.strftime("%F")
+    n = (v.lire(p) or {}).get(jour, 0)
+    if prendre:
+        v.ecrire(p, {jour: n + 1})
+    return n < ANCIENNES_PAR_JOUR
+
+
+def a_relire():
+    """La vidéo la plus récente, déjà envoyée, dont la relecture reste à faire."""
+    for p in sorted(v.DONNEES.glob("*/fiches.json"), key=lambda p: -p.stat().st_mtime):
+        d = p.parent
+        try:
+            if (d / "envois.json").exists() and (d / "brut.json").exists() and not v.relu(d) and (v.lire(d / "relecture.json") or {}).get("apres", 0) <= time.time() and not v.lire(p)[0].get("provisoire"):
+                return d
+        except (OSError, ValueError, LookupError, AttributeError, TypeError) as e:
+            print("relecture : dossier illisible", d.name, type(e).__name__, flush=True)
+    return None
+
+
+def relire(d):
+    p = d / "relecture.json"; e = v.lire(p) or {}
+    try:
+        while not e.get("images_lues") and atelier.suite(d):
+            if lien_pret():
+                return  # reprise plus tard, là où on en est
+        if not e.get("images_lues"):
+            e["images_lues"] = True; v.ecrire(p, e)
+        if e.get("ancienne") and not e.get("etat"):
+            if not quota_anciennes():
+                v.ecrire(p, dict(e, apres=prochain_quota())); return
+            quota_anciennes(prendre=True)
+        if e.get("etat") != "ajoute" or p.stat().st_mtime < (d / "brut.json").stat().st_mtime:
+            trouves = v.relire(d, insister=e.get("essais", 0) >= 4)  # long, et sans verrou : un nouveau lien n'attend pas
+            with atelier.SUITE:
+                neuves = v.ajouter(d, trouves); v.rendu()
+            e = dict(e, etat="ajoute", noms=[f["nom"] for f in neuves]); v.ecrire(p, e)
+        annoncer_oublis(d, e["noms"])
+        v.ecrire(p, dict(e, etat="fait"))
+        print("relecture", d.name, len(e["noms"]), "fiche(s) ajoutée(s)", flush=True)
+    except Exception as x:  # jamais abandonnée : on espace, au plus toutes les 12 h
+        n = e.get("essais", 0)
+        if n >= 2:
+            e["images_lues"] = True  # une vidéo illisible ne doit pas empêcher la relecture du reste
+        v.ecrire(p, dict(e, essais=n + 1, apres=time.time() + REPRISES[min(n, len(REPRISES) - 1)]))
+        print("relecture ratée", d.name, type(x).__name__, str(x)[:200], flush=True)
+
+
+def annoncer_oublis(d, noms):
+    """Le message d'origine est complété par la synchro. Une ancienne vidéo n'a pas de message connu : ses ajouts sont envoyés à part."""
+    suivis = [(c, m) for c, m in (v.lire(d / "messages.json") or {}).items() if m.get("ids")]
+    if suivis:
+        if noms and not envoyer(f"➕ À la relecture, {len(noms)} de plus : " + html.escape(", ".join(noms)[:3000]) + ".\nLes fiches arrivent dans le message d'origine, ou juste après.", suivis[-1][1]["ids"][0]):
+            raise RuntimeError("Telegram injoignable")
+        return
+    ajouts = [f for f in v.lire(d / "fiches.json") if f["nom"] in noms or f["type"] == "cites"]
+    for i, b in enumerate(messages(ajouts)):
+        if not envoyer(("🔁 <b>Oublis retrouvés dans une vidéo déjà traitée</b>\n\n" if not i else "") + b):
+            raise RuntimeError("Telegram injoignable")
+
+
+def relire_si_libre():
+    global RELECTEUR
+    if (RELECTEUR and RELECTEUR.is_alive()) or lien_pret():
+        return
+    d = a_relire()
+    if d:
+        RELECTEUR = threading.Thread(target=relire, args=(d,), daemon=True); RELECTEUR.start()
+
+
 def n8n_pret():
     """Sans jeton, n8n répond 403 quand le workflow est actif et 404 sinon. Rien n'est exécuté."""
     try:
@@ -523,7 +630,7 @@ def travailler():
     while True:
         nettoye = nettoyage_quotidien(nettoye)
         if time.time() - synchro > 60:
-            synchroniser(); synchro = time.time()
+            synchroniser(); relire_si_libre(); synchro = time.time()
         x = next((x for x in file_lire() if x["apres"] <= time.time()), None)
         if not x:
             time.sleep(3); continue
@@ -549,6 +656,7 @@ def travailler():
             continue
         file_modifier(lambda q: [y for y in q if y["lien"] != x["lien"]])
         if erreur:
+            v.ecrire(v.DONNEES / "liens_abandonnes.json", (v.lire(v.DONNEES / "liens_abandonnes.json") or []) + [dict(lien=x["lien"], date=time.strftime("%F %T"), raison=erreur[:300])])
             yt = "youtu" in x["lien"]
             envoyer("❌ Abandon : " + ("YouTube bloque les téléchargements depuis ce PC." if yt and not definitif else html.escape(erreur[:300])) + "\nRenvoie le lien plus tard pour reprendre.", x["message"] or None)
 
@@ -560,6 +668,7 @@ if __name__ == "__main__":
         sys.exit(str(e))
     v.DONNEES.mkdir(exist_ok=True)
     preparer_synchro()
+    preparer_relecture()
     atelier.servir(envoyer_fiches)
     threading.Thread(target=ecouter, daemon=True).start()
     threading.Thread(target=annoncer_commandes, daemon=True).start()

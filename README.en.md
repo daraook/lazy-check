@@ -36,6 +36,7 @@ And then:
 - ⚡ **One gesture.** No more screenshots, downloads or notes to copy.
 - 🗂 **Your own resource library.** Every card lands on Telegram and stays on your machine, with the link to the original video.
 - 🔍 **Everything can be found again.** Type “osint” or “montage vidéo” to your bot: it searches your cards, right on your machine and without AI. Cards are in French, so search in French or by name.
+- 🧺 **A second read.** AI sometimes misses tools. After sending, the bot reads the video again and completes your cards.
 - 🔎 **Enough to judge.** Link found and checked, GitHub stars, licence, last update, archived or not, and any caveats mentioned in the video.
 - 🔌 **Your AI, not ours.** A free or paid API, a local model, or the agent you already use.
 

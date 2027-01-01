@@ -34,6 +34,7 @@ Et puis :
 - ⚡ **Un seul geste.** Plus de capture, de téléchargement ni de note à recopier.
 - 🗂 **Ta propre base de ressources.** Chaque fiche arrive sur Telegram et reste aussi sur ta machine, avec le lien de la vidéo d'origine.
 - 🔍 **Tout se retrouve.** Écris « osint » ou « montage vidéo » à ton bot : il cherche dans tes fiches, directement sur ta machine et sans IA.
+- 🧺 **Une deuxième lecture.** L'IA oublie parfois des outils. Après l'envoi, le bot relit la vidéo et complète tes fiches.
 - 🔎 **De quoi juger.** Lien retrouvé et contrôlé, étoiles GitHub, licence, date de mise à jour, projet archivé ou non, et réserves citées dans la vidéo.
 - 🔌 **Ton IA, pas la nôtre.** Une API gratuite, payante, un modèle local ou l'agent que tu utilises déjà.
 

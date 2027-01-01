@@ -3,7 +3,7 @@ import collections, difflib, hashlib, math, re, unicodedata
 import veille as v
 
 POIDS = dict(nom=10, categorie=6, type=3, utilite=4, dit_par_la_video=3, description_officielle=3, etapes=2, limites=1, createur=2)
-GENRES = dict(outil="outil logiciel application", ressource="ressource cours formation", astuce="astuce conseil", tuto="tuto tutoriel", presentation="presentation")
+GENRES = dict(outil="outil logiciel application", ressource="ressource cours formation", astuce="astuce conseil", tuto="tuto tutoriel", presentation="presentation", cites="cite")
 CACHES = ("etapes", "dit_par_la_video", "limites", "utilite")  # pas toujours visibles dans un résultat court : on montre la ligne qui correspond
 VIDES = set("a au aux avec c ce ces cet cette comment d dans de des du en est et faire fait il j je l la le les leur m ma me mes mon n ne on ou par pas plus pour qu que quel quelle qui s sa se ses "
             "son sur t ta te tes ton tu un une y cherche trouve trouver veux the of to for and in with".split())
@@ -54,7 +54,7 @@ def charger():
     vues, uniques = {}, []
     for _, dossier, f in sorted(L, key=lambda x: -x[0]):
         # même nom mais autre lien : peut-être un homonyme, on garde les deux
-        c = (colle(f.get("nom")) or dossier, f.get("lien"), tuple(f.get("candidats") or []))
+        c = (dossier if f["type"] == "cites" else colle(f.get("nom")) or dossier, f.get("lien"), tuple(f.get("candidats") or []))
         f = dict(f, ref=f"{dossier}:{hashlib.sha256(str(f.get('nom')).encode()).hexdigest()[:8]}")
         if c not in vues:
             vues[c] = dict(f, variantes=[])
@@ -111,6 +111,28 @@ def classer(index, Q, entier):
         complets, mode = [(f, n) for f, n in utiles if plus and sum(map(bool, n)) == plus], "partiel"
     complets.sort(key=lambda x: -sum(r * n[0] for r, n in zip(rarete, x[1]) if n))  # tri stable : à égalité, la plus récente
     return [dict(f, extrait=next((n[2] for n in N if n and n[1] in CACHES and n[2] != f.get("utilite")), None)) for f, N in complets], mode
+
+
+def dans_les_textes(question, sauf=()):
+    """Dernier filet, sans IA : les vidéos où tous ces mots ont été dits, écrits ou lus à l'écran, même si aucune fiche n'en parle.
+    Renvoie [(dossier, adresse, extrait)], les plus récentes d'abord."""
+    tous = decouper(question); Q = [m for m in dict.fromkeys(tous) if m not in VIDES]
+    entier, L = colle(question), []
+    if not Q:
+        return []
+    for p in v.DONNEES.glob("*/meta.json"):
+        d = p.parent
+        if d.name in sauf:
+            continue
+        try:
+            meta = v.lire(p)
+            lignes = (meta.get("texte") or "").splitlines() + re.split(r"(?<=[.!?])\s+", v.lire(d / "voix.json") or "") + [" | ".join(e["lignes"]) for e in v.lire(d / "ecran.json") or []]
+            notes = [({q for q in Q if any(parente(q, m) >= 0.8 for m in mots)} if len(entier) < 6 or entier not in colle(l) else set(Q), l) for l in lignes for mots in [set(decouper(l))]]
+            if set().union(*(n for n, _ in notes)) == set(Q):
+                L.append((p.stat().st_mtime, d.name, meta["url"], max(notes, key=lambda x: len(x[0]))[1]))
+        except (OSError, ValueError, LookupError, TypeError, AttributeError) as e:
+            print("recherche : textes illisibles", d.name, type(e).__name__, flush=True)
+    return [x[1:] for x in sorted(L, reverse=True)]
 
 
 def retrouver(ref):

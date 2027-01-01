@@ -87,7 +87,7 @@ class T(unittest.TestCase):
         self.assertEqual([x["site"] for x in f], ["https://x.org/a", None])
     def test_json_sale(self):
         f = v.extraire_json('Voici:\n```json\n{"fiches":[{"type":"outil","nom":"S","depot":"ETHAN / SELL","etapes":null},{"type":"pirate","nom":"z"}]}\n```')
-        self.assertEqual((len(f), f[0]["depot"], f[0]["etapes"]), (1, "ETHAN/SELL", []))
+        self.assertEqual((len(f), f[0]["depot"], f[0]["etapes"]), (2, "ETHAN/SELL", [])); self.assertEqual(f[1]["type"], "ressource")  # type inconnu : mal rangé vaut mieux que perdu
 class Consigne(unittest.TestCase):
     def test_outils_d_une_astuce_gardent_leur_fiche(self):  # l'IA les fondait dans "etapes" : ni fiche, ni lien
         self.assertIn("AUSSI sa propre fiche outil", v.CONSIGNE)

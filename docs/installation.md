@@ -100,7 +100,7 @@ Envoie `/start` à ton bot, puis partage-lui une vidéo. `/file` affiche les lie
 | `hubspot` | aussi les fiches où la vidéo ne fait que citer ce nom |
 | `/sujets` | tes sujets les plus fournis |
 
-Touche un numéro pour ouvrir la fiche complète, ◀ ▶ pour tourner les pages. Accents, majuscules et pluriels ne comptent pas, et une petite faute de frappe est rattrapée. L'IA choisit le sujet de chaque fiche : elle reprend un de tes sujets s'il convient, sinon elle en crée un. La recherche compare des mots, pas des idées : si tu ne trouves pas, essaie un synonyme ou un seul mot. `/cherche osint` fait la même chose.
+Touche un numéro pour ouvrir la fiche complète, ◀ ▶ pour tourner les pages. Accents, majuscules et pluriels ne comptent pas, et une petite faute de frappe est rattrapée. L'IA choisit le sujet de chaque fiche : elle reprend un de tes sujets s'il convient, sinon elle en crée un. La recherche compare des mots, pas des idées : si tu ne trouves pas, essaie un synonyme ou un seul mot. Si un nom n'a pas de fiche mais a été dit ou affiché dans une vidéo, le bot te montre le passage et le lien. `/cherche osint` fait la même chose.
 
 ## 3. Démarrage automatique (facultatif)
 
@@ -152,7 +152,7 @@ loginctl enable-linger "$USER"
 | `n8n`, `n8n_arret_min` | voir [n8n.md](n8n.md) | sans n8n |
 | `garder_medias_jours` | jours avant suppression des vidéos, sons et images ; `null` pour tout garder | 7 |
 | `duree_max_s` | durée maximale d'une vidéo, en secondes | 1800 |
-| `images_ocr_max` | images lues par vidéo | 30 |
+| `images_ocr_max` | images lues avant l'envoi ; les autres le sont juste après | 30 |
 | `images_ia_max` | images envoyées à l'IA | 6 |
 
 La variable d'environnement `GITHUB_TOKEN`, facultative, augmente la limite de recherches GitHub.

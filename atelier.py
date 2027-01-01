@@ -28,6 +28,15 @@ def lourde(nom, d):
         raise RuntimeError(f"{nom} : " + (r.stderr.strip().splitlines() or ["échec"])[-1][:200])
 
 
+def suite(d):
+    """Lit un petit lot d'images en priorité basse. Le verrou est rendu entre deux lots : un nouveau lien passe devant."""
+    with LOCAL:
+        r = subprocess.run(["nice", "-n", "15", sys.executable, str(v.ICI / "veille.py"), "--etape", "suite", d.name], capture_output=True, text=True, timeout=1200, check=False)
+    if r.returncode:
+        raise RuntimeError("lecture des images : " + (r.stderr.strip().splitlines() or ["échec"])[-1][:200])
+    return int(r.stdout.split()[-1])
+
+
 def resume(d):
     b = v.lire(d / "brut.json") or {}
     return dict(id=d.name, modele=b.get("modele"), provisoire=b.get("provisoire", False), fiches=[f["nom"] for f in b.get("fiches", [])])
