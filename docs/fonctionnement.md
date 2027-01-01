@@ -87,6 +87,8 @@ bot.py                 Telegram, file d'attente, reprises, envoi
 atelier.py             API locale appelée par n8n, et enchaînement sans n8n
 reglages.json          réglages par défaut, sans aucune clé
 .env.example           modèle du fichier de clés
+installer.sh           lance l'installateur, ou télécharge d'abord le projet
+installateur/          étapes de l'installateur et sa page locale
 services/              démarrage automatique et n8n à la demande (systemd)
 n8n/                   parcours n8n, son générateur, Docker et allumage à la demande
 tests/                 tests unitaires
@@ -98,6 +100,7 @@ Créés à l'usage et ignorés par git :
 .env                   tes clés
 reglages.local.json    tes réglages
 modeles/               modèle vocal
+.venv/, .python/       Python et les bibliothèques de lazy-check
 fiches.md              toutes tes fiches réunies
 donnees/<id>/          une vidéo
   media/, images/      fichiers lourds, supprimés après 7 jours par le bot

@@ -100,6 +100,27 @@ Image posts also work on TikTok, X, Bluesky and Pinterest. Posts with neither im
 
 ## Quick start
 
+**You need**: Linux with systemd, about 2.5 GB of disk space and 3 GB of free RAM while processing.
+
+> The installer is brand new. Its components were installed for real on **Debian 12**. Ubuntu, Mint and Arch are planned for but not tried yet. Fedora and openSUSE will probably need the full ffmpeg first (RPM Fusion or Packman). [Tell us](https://github.com/daraook/lazy-check/issues) how it goes on yours.
+
+An installer takes care of everything. It opens a page in your browser, checks what you already have, **explains each step before running it**, then helps you create your Telegram bot and your free AI key. Its pages are in French for now.
+
+**In a terminal**, one line:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/daraook/lazy-check/main/installer.sh | sh
+```
+
+**With the mouse**:
+
+1. At the top of this page, click **Code**, then **Download ZIP**, and extract the archive.
+2. Open the folder, right-click `installer.sh`, then **Run as a Program**. The wording varies between desktops.
+
+Nothing is installed without your click. Everything stays in the lazy-check folder, except ffmpeg, which your system installs, and the small autostart file. If the connection drops, run it again: it picks up where it left off.
+
+### Manual installation
+
 **You need**: Linux, Python 3.12 or later, `git`, `ffmpeg`, about 3 GB of free RAM while processing and 1.5 GB of disk space.
 
 **1. Get the project**
@@ -117,7 +138,7 @@ python3 -m venv .venv
 .venv/bin/hf download istupakov/parakeet-tdt-0.6b-v3-onnx \
   config.json vocab.txt encoder-model.int8.onnx decoder_joint-model.int8.onnx \
   --local-dir modeles/parakeet-v3
-.venv/bin/hf download istupakov/silero-vad-onnx
+.venv/bin/hf download istupakov/silero-vad-onnx config.json silero_vad.onnx --local-dir modeles/silero
 ```
 
 **3. Add an AI key**

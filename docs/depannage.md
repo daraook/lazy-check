@@ -14,8 +14,10 @@ Commence par lire le journal : `journalctl --user -u veille-bot -n 50`, ou le te
 | `HTTP 429` | quota ou saturation : l'IA suivante prend le relais |
 | `perso indisponible -> ...` | ton API ou ton agent a échoué, la raison suit |
 | `adresse non autorisée` | `api_perso` en HTTP vers une autre machine : utilise HTTPS |
-| Erreur Hugging Face à la transcription | modèle Silero absent : refais l'étape 2 du démarrage rapide |
-| Le service ne démarre pas | modèle Silero absent, ou projet déplacé : relance `./services/installer.sh` |
+| Erreur Hugging Face à la transcription | modèle Silero absent : relance `./installer.sh`, ou refais l'étape 2 de [l'installation à la main](installation.md#installer-à-la-main) |
+| Le service ne démarre pas | projet déplacé : relance `./installer.sh` |
+| L'installateur ne s'ouvre pas | copie l'adresse affichée dans sa fenêtre, ou lance `./installer.sh --terminal` |
+| ffmpeg « sans H.265 » | version réduite de ta distribution : installe la version complète (RPM Fusion sur Fedora, Packman sur openSUSE) |
 | « ce site demande un compte » | publication réservée aux connectés : voir [les cookies](installation.md#sites-qui-demandent-un-compte) |
 | « Je ne sais pas lire de vidéo sur ce site » | site inconnu de yt-dlp, ou lien vers un profil au lieu d'une publication |
 | « YouTube bloque les téléchargements » | blocage temporaire : renvoie le lien plus tard |

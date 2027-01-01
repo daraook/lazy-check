@@ -1,8 +1,77 @@
-# Installer le bot Telegram
+# Installation
 
 [← Retour au README](../README.md)
 
-Fais d'abord le [démarrage rapide](../README.md#démarrage-rapide) : si la ligne de commande marche, le reste suivra.
+## Avec l'installateur
+
+C'est le chemin conseillé : voir le [démarrage rapide](../README.md#démarrage-rapide). Il fait ce que décrit cette page, dans cet ordre :
+
+| Étape | Ce qu'elle change sur ton PC |
+|---|---|
+| Ton ordinateur | rien, elle regarde seulement |
+| ffmpeg | un paquet du système ; c'est la seule étape qui demande ton mot de passe |
+| Python | une copie réservée à lazy-check, dans `.python/` et `.venv/` |
+| Bibliothèques | environ 500 Mo dans `.venv/` |
+| Modèle de voix | 662 Mo dans `modeles/` |
+| Bot, compte Telegram, clé d'IA | trois lignes dans `.env`, que toi seul peux lire |
+| Démarrage automatique | `~/.config/systemd/user/veille-bot.service` (et deux fichiers pour n8n, inactifs) |
+
+Ton identifiant Telegram est trouvé tout seul : tu envoies à ton bot un code à usage unique, puis tu confirmes que c'est bien toi.
+
+**Sans écran**, sur un serveur par exemple, les mêmes étapes se suivent dans le terminal :
+
+```bash
+./installer.sh --terminal
+```
+
+**Pour changer une clé ou réparer une installation**, relance `./installer.sh` : ce qui est déjà bon est gardé.
+
+**Pour tout retirer**, arrête le bot puis supprime le dossier. Tes fiches partent avec lui :
+
+```bash
+systemctl --user disable --now veille-bot
+rm ~/.config/systemd/user/veille-bot.service ~/.config/systemd/user/veille-n8n.*
+```
+
+La page de l'installateur n'est visible que de ton PC, et elle s'éteint à la fin. Python, son outil d'installation et le modèle de voix sont comparés à une empreinte connue avant d'être utilisés.
+
+## Installer à la main
+
+Il te faut Python 3.12 ou plus, `git` et `ffmpeg`.
+
+**1. Récupère le projet**
+
+```bash
+git clone https://github.com/daraook/lazy-check.git
+cd lazy-check
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+**2. Télécharge les modèles vocaux** (une seule fois, environ 660 Mo)
+
+```bash
+.venv/bin/hf download istupakov/parakeet-tdt-0.6b-v3-onnx \
+  config.json vocab.txt encoder-model.int8.onnx decoder_joint-model.int8.onnx \
+  --local-dir modeles/parakeet-v3
+.venv/bin/hf download istupakov/silero-vad-onnx config.json silero_vad.onnx --local-dir modeles/silero
+```
+
+**3. Ajoute une clé d'IA**
+
+```bash
+cp .env.example .env && chmod 600 .env
+```
+
+Ouvre `.env` et remplis `OPENROUTER_API_KEY` ou `GOOGLE_API_KEY`. Les deux ont une offre gratuite. Tu préfères un modèle local ou ton agent ? Va voir [ia.md](ia.md).
+
+**4. Essaie**
+
+```bash
+.venv/bin/python veille.py "https://www.tiktok.com/@compte/video/123"
+```
+
+Tes fiches sont dans `fiches.md`. Ça marche ? Passe au bot Telegram.
 
 ## 1. Crée ton bot
 

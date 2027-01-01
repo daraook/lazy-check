@@ -21,7 +21,7 @@ ProtectHome=tmpfs
 BindPaths=@DOSSIER@
 BindPaths=-%h/.local/share/opencode -%h/.local/state/opencode -%h/.cache/opencode
 BindReadOnlyPaths=-@CLES@ -%h/.opencode/bin
-BindReadOnlyPaths=%h/.cache/huggingface/hub/models--istupakov--silero-vad-onnx %h/.cache/huggingface/hub/blobs
+BindReadOnlyPaths=-%h/.cache/huggingface/hub/models--istupakov--silero-vad-onnx -%h/.cache/huggingface/hub/blobs
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 # Piloter Docker revient à être root : le bot n'y touche pas, il pose un drapeau pour veille-n8n.path.
 InaccessiblePaths=-/run/docker.sock -/run/podman

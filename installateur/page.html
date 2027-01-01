@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Installer lazy-check</title>
+<link rel="icon" href="data:,">
+<style nonce="@UNIQUE@">
+:root {
+  color-scheme: light dark;
+  --fond: #f5f6f4; --carte: #fff; --texte: #1b211e; --doux: #58635d; --trait: #d9deda;
+  --vert: #176b4a; --vert-fond: #e4f1ea; --sur-vert: #fff; --rouge: #a3281f; --rouge-fond: #fbe9e7; --ambre: #7a5200; --ambre-fond: #fbf0d9;
+  accent-color: var(--vert);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #141816; --carte: #1d2320; --texte: #e8ece9; --doux: #a3aea8; --trait: #35403a;
+    --vert: #6fcfa3; --vert-fond: #1d3a2d; --sur-vert: #0c1f16; --rouge: #ffa79d; --rouge-fond: #42211e; --ambre: #f0c674; --ambre-fond: #3b3018;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 17px/1.55 system-ui, "Noto Sans", "Ubuntu", sans-serif; }
+.cadre { max-width: 1040px; margin: 0 auto; padding: 36px 24px 64px; display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 36px; align-items: start; }
+header { grid-column: 1 / -1; }
+h1 { margin: 0 0 4px; font-size: 1.75rem; line-height: 1.2; letter-spacing: -.01em; }
+header p { margin: 0; color: var(--doux); max-width: 62ch; }
+ol.etapes { list-style: none; margin: 0; padding: 0; }
+ol.etapes li { display: grid; grid-template-columns: 26px 1fr; gap: 11px; padding: 8px 0; color: var(--doux); font-size: .95rem; line-height: 1.35; }
+ol.etapes li[aria-current] { color: var(--texte); font-weight: 650; }
+ol.etapes li.ok { color: var(--texte); }
+.rond { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--trait); display: grid; place-items: center; font-size: .78rem; font-weight: 600; }
+.ok .rond { background: var(--vert-fond); border-color: transparent; color: var(--vert); }
+[aria-current] .rond { border-color: var(--vert); color: var(--vert); }
+.nom { align-self: center; }
+.lien { background: none; border: 0; padding: 0; font: inherit; font-size: .88rem; font-weight: 400; color: var(--vert); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+main { background: var(--carte); border: 1px solid var(--trait); border-radius: 14px; padding: 28px 32px 30px; min-height: 380px; }
+h2 { margin: 0 0 8px; font-size: 1.4rem; line-height: 1.25; }
+h2:focus { outline: none; }
+h3 { margin: 22px 0 6px; font-size: 1rem; }
+main p { margin: 0 0 12px; max-width: 62ch; }
+main ul { margin: 0; padding-left: 20px; max-width: 62ch; }
+main li { margin: 5px 0; }
+.boite { border-radius: 10px; padding: 12px 15px; margin: 18px 0 0; max-width: none; }
+.info { background: var(--vert-fond); }
+.erreur { background: var(--rouge-fond); color: var(--rouge); }
+.alerte { background: var(--ambre-fond); color: var(--ambre); }
+.code { font: 650 1.9rem/1.2 ui-monospace, "DejaVu Sans Mono", monospace; letter-spacing: .12em; display: block; margin: 6px 0; user-select: all; }
+pre { background: var(--fond); border: 1px solid var(--trait); border-radius: 8px; padding: 11px 13px; margin: 8px 0 0; font: .84rem/1.5 ui-monospace, "DejaVu Sans Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow-y: auto; }
+progress { width: 100%; height: 12px; margin-top: 18px; display: block; }
+label { display: block; font-weight: 600; margin: 18px 0 5px; }
+input[type=password], input[type=text], select { width: 100%; max-width: 480px; font: inherit; color: inherit; background: var(--fond); border: 1px solid var(--doux); border-radius: 8px; padding: 10px 12px; }
+.case { display: flex; gap: 10px; align-items: baseline; font-weight: 400; }
+.boutons { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-top: 24px; }
+.bouton { font: inherit; font-weight: 650; border: 1px solid transparent; border-radius: 9px; padding: 11px 20px; background: var(--vert); color: var(--sur-vert); cursor: pointer; text-decoration: none; }
+.bouton.second { background: transparent; color: var(--vert); border-color: var(--vert); }
+.bouton:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--vert); outline-offset: 2px; }
+details { margin-top: 24px; color: var(--doux); font-size: .92rem; }
+summary { cursor: pointer; }
+footer { grid-column: 1 / -1; color: var(--doux); font-size: .88rem; overflow-wrap: anywhere; }
+@media (max-width: 780px) { .cadre { grid-template-columns: 1fr; gap: 22px; padding: 22px 15px 48px; } main { padding: 22px 19px; } }
+</style>
+</head>
+<body>
+<div class="cadre">
+  <header>
+    <h1>Installer lazy-check</h1>
+    <p>Chaque étape t'explique ce qu'elle fait avant de le faire. Rien n'est installé sans ton clic.</p>
+  </header>
+  <nav aria-label="Étapes"><ol class="etapes" id="etapes"></ol></nav>
+  <main id="carte" aria-live="off"><p>Je regarde ton ordinateur…</p></main>
+  <footer id="pied"></footer>
+</div>
+<script nonce="@UNIQUE@">
+"use strict";
+const jeton = location.hash.slice(1), $ = (s) => document.querySelector(s);
+let forme = "", arret = false, perdu = 0;
+
+// Le texte vient toujours par textContent : rien de ce que renvoie une commande ou un service n'est lu comme du HTML.
+function el(nom, attrs = {}, ...enfants) {
+  const e = document.createElement(nom);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "onclick") e.addEventListener("click", v);
+    else if (v === true) e.setAttribute(k, "");
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  e.append(...enfants.filter((x) => x != null && x !== false));
+  return e;
+}
+const lienSortant = (href, texte, classe) => el("a", {href, class: classe, target: "_blank", rel: "noopener noreferrer"}, texte);
+
+async function envoyer(action, etape, valeurs = {}) {
+  document.querySelectorAll("main button").forEach((b) => { b.disabled = true; });
+  try {
+    await fetch("/action", {method: "POST", headers: {"X-Jeton": jeton, "Content-Type": "application/json"}, body: JSON.stringify({action, etape, valeurs})});
+  } catch { /* la prochaine lecture de l'état le dira */ }
+  forme = "";
+  if (action !== "fin") lire();
+}
+
+function liste(d) {
+  $("#etapes").replaceChildren(...d.etapes.map((e, i) => {
+    const fait = e.etat === "ok" || e.etat === "passee";
+    const li = el("li", {class: fait ? "ok" : "", "aria-current": e.id === d.courante ? "step" : null},
+      el("span", {class: "rond", "aria-hidden": "true"}, e.etat === "ok" ? "✓" : e.etat === "passee" ? "–" : String(i + 1)),
+      el("span", {class: "nom"}, e.titre));
+    if (fait) li.lastChild.append(el("span", {hidden: true}, " (fait)"));
+    if (fait && ["bot", "compte", "ia"].includes(e.id) && !d.occupe)
+      li.lastChild.append(" ", el("button", {class: "lien", type: "button", "aria-label": "Changer : " + e.titre, onclick: () => envoyer("changer", e.id)}, "Changer"));
+    return li;
+  }));
+}
+
+function champ(c, e) {
+  const id = "champ-" + c.nom;
+  if (c.case) return [el("label", {class: "case", for: id}, el("input", {type: "checkbox", id, name: c.nom}), c.libelle)];
+  if (c.choix) {
+    const s = el("select", {id, name: c.nom}, ...c.choix.map(([v, t]) => el("option", {value: v}, t)));
+    const a = lienSortant(e.extra.liens[c.choix[0][0]], "Ouvrir la page des clés", "bouton second");
+    s.addEventListener("change", () => { a.href = e.extra.liens[s.value]; });
+    return [el("label", {for: id}, c.libelle), s, el("div", {class: "boutons"}, a)];
+  }
+  return [el("label", {for: id}, c.libelle),
+    el("input", {type: c.secret ? "password" : "text", id, name: c.nom, autocomplete: "off", spellcheck: "false", autocapitalize: "off", required: true})];
+}
+
+function carte(e, d) {
+  const travail = ["encours", "verification", "attente"].includes(e.etat), x = e.extra, corps = [];
+  corps.push(el("h2", {tabindex: "-1"}, e.titre), el("p", {}, e.pourquoi));
+  if (e.etat === "confirmer") {
+    const t = x.trouve;
+    corps.push(el("div", {class: "boite info"}, "Message reçu de ", el("strong", {}, t.nom || "ce compte"), t.pseudo ? ` (@${t.pseudo})` : "", ". C'est bien toi ?"),
+      el("div", {class: "boutons"},
+        el("button", {class: "bouton", type: "button", onclick: () => envoyer("faire", e.id, {confirme: true})}, "Oui, c'est moi"),
+        el("button", {class: "bouton second", type: "button", onclick: () => envoyer("annuler", e.id)}, "Non, recommencer")));
+    return corps;
+  }
+  if (e.change.length && !(travail && x.code)) corps.push(el("h3", {}, "Ce qui va se passer"), el("ul", {}, ...e.change.map((c) => el("li", {}, c))));
+  if (x.code) {
+    corps.push(el("div", {class: "boite info"}, `Dans Telegram, ouvre ton bot @${x.bot} et envoie-lui ce code :`, el("span", {class: "code"}, x.code), "Telegram est sur ce PC ? Le bouton ci-dessous remplit le code pour toi : il suffit d'appuyer sur Démarrer."));
+  }
+  if (x.avertissement) corps.push(el("p", {class: "boite alerte"}, x.avertissement));
+  corps.push(el("p", {id: "message", role: "status", class: "boite info"}), el("progress", {id: "avance", "aria-label": "Avancement", hidden: true}));
+  if (x.commande && !travail) corps.push(el("details", {open: e.etat === "erreur"}, el("summary", {}, "Le faire moi-même dans un terminal"), el("pre", {}, x.commande)));
+  const f = el("form", {novalidate: true});
+  if (!travail) for (const c of e.champs) f.append(...champ(c, e));
+  const boutons = el("div", {class: "boutons"});
+  if (!travail) {
+    boutons.append(el("button", {class: "bouton", type: "submit"}, e.etat === "erreur" && !e.champs.length ? "Réessayer" : e.bouton));
+    if (e.id !== "pc" && e.garde) boutons.append(el("button", {class: "bouton second", type: "button", onclick: () => envoyer("verifier", e.id)}, ["bot", "compte", "ia"].includes(e.id) && e.etat !== "erreur" ? "Garder la valeur enregistrée" : "Vérifier à nouveau"));
+    if (e.facultatif) boutons.append(el("button", {class: "lien", type: "button", onclick: () => envoyer("passer", e.id)}, e.facultatif));
+  }
+  if (x.lien) boutons.append(lienSortant(x.lien, x.texte_lien, travail ? "bouton" : "bouton second"));
+  if (travail && x.code) boutons.append(el("button", {class: "lien", type: "button", onclick: () => envoyer("annuler", e.id)}, "Annuler"));
+  f.append(boutons);
+  f.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const v = {};
+    for (const c of e.champs) { const i = f.elements[c.nom]; v[c.nom] = c.case ? i.checked : i.value; }
+    envoyer(e.id === "pc" ? "verifier" : "faire", e.id, v);
+  });
+  corps.push(f, el("details", {id: "details", hidden: true}, el("summary", {}, "Détails techniques"), el("pre", {id: "journal"})));
+  return corps;
+}
+
+function fin(d) {
+  return [el("h2", {tabindex: "-1"}, "lazy-check est prêt"),
+    el("p", {}, "Ton bot tourne et attend tes liens sur Telegram. Il ne reste qu'à l'essayer."),
+    el("h3", {}, "Ton premier essai"),
+    el("ul", {}, el("li", {}, "Ouvre TikTok, Instagram ou Facebook et choisis une vidéo courte."), el("li", {}, "Appuie sur Partager, puis envoie le lien à ton bot."), el("li", {}, "Les fiches arrivent en quelques minutes.")),
+    el("h3", {}, "Ce qui a été ajouté sur ton PC"),
+    el("ul", {}, el("li", {}, `Le programme, Python, les bibliothèques et le modèle : ${d.dossier}`), el("li", {}, `Tes clés : ${d.cles}`),
+      el("li", {}, "Le démarrage automatique : ~/.config/systemd/user/veille-bot.service"), el("li", {}, "ffmpeg, s'il manquait, avec les logiciels du système.")),
+    el("details", {}, el("summary", {}, "Arrêter ou supprimer lazy-check"),
+      el("p", {}, "Cette commande arrête le bot et son démarrage automatique. Tu peux ensuite supprimer le dossier : tes fiches partent avec lui."),
+      el("pre", {}, "systemctl --user disable --now veille-bot")),
+    el("div", {class: "boutons"}, el("button", {class: "bouton", type: "button", onclick: () => terminer()}, "Terminer"))];
+}
+
+async function terminer() {
+  arret = true;
+  await envoyer("fin", "");
+  $("#carte").replaceChildren(el("h2", {}, "C'est fini"), el("p", {}, "Tu peux fermer cet onglet. Le bot continue de tourner."));
+  $("#etapes").querySelectorAll("button").forEach((b) => b.remove());
+}
+
+function montrer(d) {
+  const e = d.etapes.find((y) => y.id === d.courante);
+  const nouvelle = JSON.stringify(e ? [e.id, e.etat, e.extra, d.occupe] : ["fin", d.occupe]);
+  if (nouvelle !== forme) {
+    const avant = forme ? JSON.parse(forme)[0] : "";
+    forme = nouvelle;
+    liste(d);
+    $("#carte").replaceChildren(...(e ? carte(e, d) : fin(d)));
+    if (avant && avant !== (e ? e.id : "fin")) $("#carte h2").focus();
+    $("#pied").textContent = `Dossier : ${d.dossier}`;
+  }
+  if (!e || e.etat === "confirmer") return;
+  const m = $("#message"), texte = e.message || (e.etat === "encours" ? "En cours…" : ["verification", "attente"].includes(e.etat) ? "Je vérifie…" : "");
+  if (m.textContent !== texte) m.textContent = texte;
+  m.hidden = !texte;
+  m.className = "boite " + (e.etat === "erreur" ? "erreur" : "info");
+  const p = $("#avance");
+  p.hidden = e.etat !== "encours" || Boolean(e.extra.code);
+  if (e.avance == null) p.removeAttribute("value"); else p.value = e.avance;
+  $("#details").hidden = !e.journal.length;
+  const j = $("#journal"), lignes = e.journal.join("\n");
+  if (j.textContent !== lignes) { const bas = j.scrollHeight - j.scrollTop - j.clientHeight < 30; j.textContent = lignes; if (bas) j.scrollTop = j.scrollHeight; }
+}
+
+async function lire() {
+  if (arret) return;
+  try {
+    const r = await fetch("/etat", {headers: {"X-Jeton": jeton}});
+    if (r.status === 403) { arret = true; $("#carte").replaceChildren(el("h2", {}, "Page non reconnue"), el("p", {}, "Ouvre l'adresse complète affichée dans la fenêtre de l'installateur.")); return; }
+    montrer(await r.json());
+    perdu = 0;
+  } catch (x) {
+    if (++perdu === 4) { forme = ""; $("#carte").replaceChildren(el("h2", {}, "L'installateur est arrêté"), el("p", {}, "Relance installer.sh : il reprendra où il en était.")); }
+  }
+}
+lire();
+setInterval(lire, 1000);
+</script>
+</body>
+</html>

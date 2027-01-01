@@ -280,7 +280,8 @@ def transcrire(dossiers):
     o = rt.SessionOptions(); o.intra_op_num_threads = 4
     k = dict(sess_options=o, providers=["CPUExecutionProvider"])
     m = onnx_asr.load_model("nemo-parakeet-tdt-0.6b-v3", str(ICI / "modeles/parakeet-v3"), quantization="int8", **k)
-    m = m.with_vad(onnx_asr.load_vad("silero", **k))
+    silero = ICI / "modeles/silero"  # posé par l'installateur ; sinon, celui du cache Hugging Face
+    m = m.with_vad(onnx_asr.load_vad("silero", str(silero) if (silero / "silero_vad.onnx").exists() else None, **k))
     for d, w in avec_son:
         ecrire(d / "voix.json", " ".join(s.text.strip() for s in m.recognize(str(w))))
         w.unlink()

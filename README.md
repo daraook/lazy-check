@@ -96,41 +96,26 @@ Les publications en images marchent aussi sur TikTok, X, Bluesky et Pinterest. U
 
 ## Démarrage rapide
 
-**Il te faut** : Linux, Python 3.12 ou plus, `git`, `ffmpeg`, environ 3 Go de RAM libre pendant un traitement et 1,5 Go de disque.
+**Il te faut** : Linux avec systemd, environ 2,5 Go de disque et 3 Go de RAM libre pendant un traitement.
 
-**1. Récupère le projet**
+> L'installateur est tout neuf. Les composants ont été installés pour de vrai sur **Debian 12**. Ubuntu, Mint et Arch sont prévus mais pas encore essayés. Sur Fedora et openSUSE, il faudra sans doute d'abord la version complète de ffmpeg (RPM Fusion ou Packman). [Dis-nous](https://github.com/daraook/lazy-check/issues) ce que ça donne chez toi.
 
-```bash
-git clone https://github.com/daraook/lazy-check.git
-cd lazy-check
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-```
+Un installateur s'occupe de tout. Il ouvre une page dans ton navigateur, vérifie ce que tu as déjà, **explique chaque étape avant de la faire**, puis t'aide à créer ton bot Telegram et ta clé d'IA gratuite.
 
-**2. Télécharge les modèles vocaux** (une seule fois, environ 630 Mo)
+**Dans un terminal**, une seule ligne :
 
 ```bash
-.venv/bin/hf download istupakov/parakeet-tdt-0.6b-v3-onnx \
-  config.json vocab.txt encoder-model.int8.onnx decoder_joint-model.int8.onnx \
-  --local-dir modeles/parakeet-v3
-.venv/bin/hf download istupakov/silero-vad-onnx
+curl -fsSL https://raw.githubusercontent.com/daraook/lazy-check/main/installer.sh | sh
 ```
 
-**3. Ajoute une clé d'IA**
+**À la souris** :
 
-```bash
-cp .env.example .env && chmod 600 .env
-```
+1. En haut de cette page, clique sur **Code**, puis **Download ZIP**, et extrais l'archive.
+2. Ouvre le dossier, fais un clic droit sur `installer.sh`, puis **Exécuter comme un programme**. Le nom change un peu selon les bureaux.
 
-Ouvre `.env` et remplis `OPENROUTER_API_KEY` ou `GOOGLE_API_KEY`. Les deux ont une offre gratuite. Tu préfères un modèle local ou ton agent ? Va voir [docs/ia.md](docs/ia.md).
+Rien n'est installé sans ton clic. Tout tient dans le dossier de lazy-check, sauf ffmpeg, installé par ton système, et le petit fichier de démarrage automatique. Si la connexion coupe, relance-le : il reprend où il en était.
 
-**4. Essaie**
-
-```bash
-.venv/bin/python veille.py "https://www.tiktok.com/@compte/video/123"
-```
-
-Tes fiches sont dans `fiches.md`. Ça marche ? Passe au bot Telegram.
+Tu préfères tout faire toi-même ? Suis [l'installation à la main](docs/installation.md#installer-à-la-main).
 
 ## Trois façons de l'utiliser
 
@@ -138,7 +123,7 @@ Tes fiches sont dans `fiches.md`. Ça marche ? Passe au bot Telegram.
 |---|---|---|---|
 | Pour | essayer, traiter une liste | l'usage de tous les jours | voir et modifier le parcours |
 | Mémoire au repos | aucune | environ 15 Mo | environ 15 Mo, n8n s'allume à la demande |
-| Installation | [ci-dessus](#démarrage-rapide) | [docs/installation.md](docs/installation.md) | [docs/n8n.md](docs/n8n.md) |
+| Installation | [à la main](docs/installation.md#installer-à-la-main) | [l'installateur](#démarrage-rapide) | [docs/n8n.md](docs/n8n.md) |
 
 Le bot Telegram seul suffit à la plupart des gens. [n8n](https://n8n.io) ajoute une vue graphique des étapes, pas de meilleures fiches.
 
@@ -209,7 +194,7 @@ N'inclus jamais de clé, ni le contenu de `donnees/`. L'organisation du code est
 
 | Guide | Contenu |
 |---|---|
-| [Installation](docs/installation.md) | bot Telegram, démarrage automatique, réglages, espace disque |
+| [Installation](docs/installation.md) | installateur, installation à la main, bot Telegram, démarrage automatique, réglages, espace disque |
 | [Choisir son IA](docs/ia.md) | API, modèle local, agent, ordre de secours |
 | [n8n](docs/n8n.md) | vue graphique, démarrage à la demande |
 | [Fonctionnement](docs/fonctionnement.md) | étapes, contrôle des liens, sécurité, organisation du code |
