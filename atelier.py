@@ -2,13 +2,16 @@
 
 Écoute seulement sur 127.0.0.1, exige un jeton, et n'accepte que les étapes de la liste.
 """
-import hmac, json, re, secrets, subprocess, sys, threading
+import contextlib, hmac, json, re, secrets, subprocess, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import veille as v
 
 PORT = 8787
 JETON = v.DONNEES / ".jeton_atelier"
-VERROU = threading.RLock()  # une seule étape à la fois : la transcription prend 2 Go de mémoire
+# Deux verrous, pour préparer un lien pendant que l'IA rédige le précédent. Qui a besoin des deux prend SUITE d'abord.
+LOCAL = v.LOURD  # télécharger, transcrire, lire l'écran : la transcription prend 2 Go de mémoire
+SUITE = threading.RLock()  # rédiger, vérifier, envoyer
+PRETS = {}  # lien -> dossier, une fois tout préparé
 
 
 def jeton():
@@ -30,11 +33,24 @@ def resume(d):
     return dict(id=d.name, modele=b.get("modele"), provisoire=b.get("provisoire", False), fiches=[f["nom"] for f in b.get("fiches", [])])
 
 
+def pret(lien):
+    d = PRETS.get(lien)
+    return d if d and all((d / f"{n}.json").exists() for n in ("meta", "voix", "ecran")) else None
+
+
+def verrou(nom, p):
+    """Une étape déjà faite n'attend pas derrière la préparation du lien suivant."""
+    if nom not in ("recuperer", "voix", "ecran"):
+        return SUITE
+    fait = pret(p.get("lien")) if nom == "recuperer" else (v.DONNEES / str(p.get("id")) in PRETS.values())
+    return contextlib.nullcontext() if fait else LOCAL
+
+
 def etape(nom, p, envoyer):
     """Exécute une étape et renvoie ce que n8n affichera."""
-    with VERROU:
+    with verrou(nom, p):
         if nom == "recuperer":
-            d = v.recuperer(str(p.get("lien"))); m = v.lire(d / "meta.json")
+            d = pret(p.get("lien")) or v.recuperer(str(p.get("lien"))); m = v.lire(d / "meta.json")
             return dict(id=d.name, url=m["url"], createur=m["auteur"], description=(m["texte"] or "")[:300], duree=m["duree"])
         i = str(p.get("id"))
         d = v.DONNEES / i
@@ -54,12 +70,21 @@ def etape(nom, p, envoyer):
         raise ValueError("étape inconnue")
 
 
+def preparer(lien):
+    """Tout ce qui se fait sur ce PC : télécharger, transcrire, lire l'écran."""
+    i = etape("recuperer", dict(lien=lien), None)["id"]
+    for nom in ("voix", "ecran"):
+        etape(nom, dict(id=i), None)
+    if len(PRETS) > 200:
+        PRETS.clear()
+    PRETS[lien] = v.DONNEES / i
+    return PRETS[lien]
+
+
 def chaine(lien, message, envoyer):
     """Le même parcours, sans n8n."""
-    d = v.DONNEES / etape("recuperer", dict(lien=lien), envoyer)["id"]
-    for nom in ("voix", "ecran"):
-        etape(nom, dict(id=d.name), envoyer)
-    with VERROU:
+    d = preparer(lien)
+    with SUITE:
         v.rediger(d)
     etape("verifier", dict(id=d.name), envoyer)
     etape("envoyer", dict(id=d.name, message=message), envoyer)

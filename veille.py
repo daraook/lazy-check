@@ -4,7 +4,7 @@
 usage : .venv/bin/python veille.py LIEN [LIEN...]      ou      veille.py --fichier liens.txt
 Chaque étape est mise en cache dans donnees/<id>/ : relancer reprend où ça s'est arrêté.
 """
-import argparse, base64, difflib, functools, hashlib, ipaddress, json, logging, os, re, shutil, subprocess, sys, time
+import argparse, base64, difflib, functools, hashlib, ipaddress, json, logging, os, re, shutil, subprocess, sys, threading, time, unicodedata
 import urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -26,6 +26,7 @@ DOMAINES = ("tiktok.com", "youtube.com", "youtu.be", "instagram.com", "facebook.
 LOURDS = {".mp4", ".webm", ".mkv", ".mov", ".mp3", ".m4a", ".wav", ".ogg", ".opus", ".aac", ".jpg", ".jpeg", ".png", ".webp", ".part"}
 COURTS = ("redd.it", "v.redd.it", "pin.it", "t.co", "lnkd.in", "dai.ly")  # liens de partage : la page visée est contrôlée ensuite
 TYPES = ("outil", "astuce", "tuto", "presentation", "ressource", "rien")
+LOURD = threading.RLock()  # ce qui prend beaucoup de mémoire : une seule chose à la fois
 DEPOT = re.compile(r"(?<![\w./-])([A-Za-z0-9][A-Za-z0-9-]{1,38})\s?/\s?([A-Za-z0-9][\w.-]{1,99})")
 
 
@@ -317,7 +318,7 @@ def lire_ecran(d):
     from rapidocr import RapidOCR
     global _ocr
     if "_ocr" not in globals():
-        _ocr = RapidOCR(params={"EngineConfig.onnxruntime.intra_op_num_threads": 3})
+        _ocr = RapidOCR(params={"EngineConfig.onnxruntime.intra_op_num_threads": 4})
     res = []
     for p in images_cles(d):
         r = _ocr(str(p), use_cls=False)
@@ -458,9 +459,13 @@ def openrouter(d):
         raise QuotaEpuise("OpenRouter : quota du jour épuisé")
     texte, images = preparer(d)
     contenu = [dict(type="text", text=texte)] + images_base64(images)
-    erreurs = []
+    erreurs, pause = [], DONNEES / "modeles_pause.json"
     for n, modele in enumerate(REGLAGES["modeles"]):
         t = time.time()
+        # Quand le 1er est saturé, les suivants le sont souvent aussi, et les attendre coûte plus d'une minute par lien.
+        # Le 1er est toujours réessayé : ses refus ne durent pas.
+        if n and (lire(pause) or {}).get(modele, 0) > t:
+            erreurs.append(f"{modele}: en pause"); continue
         try:
             r = http_json(REGLAGES["api"], json.dumps(dict(model=modele, temperature=0, max_tokens=12000, messages=[dict(role="user", content=contenu)])).encode(), e, 100 if n else 150)
             if "choices" not in r:
@@ -468,10 +473,10 @@ def openrouter(d):
             fiches = extraire_json(r["choices"][0]["message"].get("content") or "")
             ecrire(d / "brut.json", dict(modele=r.get("model") or modele, secours=(r.get("model") or modele).split(":")[0] != REGLAGES["modeles"][0].split(":")[0], secondes=round(time.time() - t), fiches=fiches))
             return
-        except urllib.error.HTTPError as x:
-            erreurs.append(f"{modele}: HTTP {x.code}")
         except (ValueError, KeyError, TypeError, OSError) as x:
-            erreurs.append(f"{modele}: {type(x).__name__}")
+            erreurs.append(f"{modele}: HTTP {x.code}" if isinstance(x, urllib.error.HTTPError) else f"{modele}: {type(x).__name__}")
+            if n and isinstance(x, OSError):  # saturé ou muet ; une réponse mal formée ne concerne que cette vidéo
+                ecrire(pause, {**(lire(pause) or {}), modele: time.time() + 3600})
     raise RuntimeError("OpenRouter : " + " ; ".join(erreurs))
 
 
@@ -487,8 +492,9 @@ def opencode_lancer(args, delai):
                OPENCODE_CONFIG_CONTENT=json.dumps(dict(permissions=[dict(action="*", resource="*", effect="deny")], share="disabled", autoupdate=False)))
     programme = Path(REGLAGES["opencode"]).expanduser()
     programme = str(programme) if programme.exists() else shutil.which("opencode") or str(programme)
-    return subprocess.run([programme, *args], cwd=vide, env=env, stdin=subprocess.DEVNULL,
-                          capture_output=True, text=True, timeout=delai, check=False).stdout
+    with LOURD:
+        return subprocess.run([programme, *args], cwd=vide, env=env, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=delai, check=False).stdout
 
 
 def opencode_reponse(sortie):
@@ -534,7 +540,7 @@ def opencode(d):
             ecrire(d / "brut.json", dict(modele="opencode/" + modele, secours=True, secondes=round(time.time() - t), fiches=fiches))
             return
         except QuotaEpuise:
-            ecrire(pause, time.time() + 3600)
+            ecrire(pause, time.time() + 6 * 3600)  # la limite est quotidienne
             raise
         except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as x:
             erreurs.append(f"{modele}: {type(x).__name__}")
@@ -634,9 +640,43 @@ def etoiles_ecran(nom, ecran):
     return None
 
 
-def choisir_depot(nom, lu, exact, trouves, vues=None):
+MOTS_VIDES = set("tool tools open source free with from that this your using avec pour dans sans plus sont leurs comme tout toute tous selon outil outils permet "
+                 "logiciel gratuit platform framework project library software application code github".split())
+
+
+def mots(t):
+    t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().lower()
+    return {m for m in re.findall(r"[a-z0-9]{3,}", t) if m not in MOTS_VIDES}
+
+
+def mots_communs(sens, r, nom):
+    """Mots de la fiche qu'on retrouve dans la description ou les thèmes du dépôt, hors nom de l'outil.
+    Fiche en français, dépôt souvent en anglais : on compare le début des mots (sécurité / security)."""
+    def pareil(a, b):
+        n = min(len(a), len(b), 6)
+        return a == b or (n >= 4 and a[:n] == b[:n])
+    depot = {m for m in mots((r.get("description") or "") + " " + " ".join(r.get("topics") or [])) if m not in norm(nom)}
+    return sum(any(pareil(a, b) for b in depot) for a in mots(sens))
+
+
+def departager(nom, sens, memes):
+    """Le plus étoilé des homonymes est-il le bon ? Renvoie (depot, candidats) ; sans candidat, le choix est sûr.
+    Kingfisher : 24 000 étoiles pour des images en Swift, 1 400 pour le détecteur de secrets dont parle la vidéo."""
+    if not sens or mots_communs(sens, memes[0], nom):
+        return memes[0], []
+    notes = [(mots_communs(sens, r, nom), r) for r in memes[1:] if r["stargazers_count"] >= 100]
+    surs = [r for n, r in notes if n >= 2 and r["stargazers_count"] >= 1000]
+    if len(surs) == 1:
+        return surs[0], []
+    if any(n or r["stargazers_count"] >= 1000 for n, r in notes):
+        return None, [r for _, r in sorted([(0, memes[0]), *notes], key=lambda x: (-x[0], -x[1]["stargazers_count"]))][:3]
+    return memes[0], []
+
+
+def choisir_depot(nom, lu, exact, trouves, vues=None, sens=""):
     """Décide du dépôt. Renvoie (depot, statut, candidats). Ne tranche jamais en cas de doute.
-    vues = étoiles lues à l'écran : le dépôt retenu doit être du même ordre de grandeur."""
+    vues = étoiles lues à l'écran : le dépôt retenu doit être du même ordre de grandeur.
+    sens = ce que la fiche dit de l'outil, pour départager les homonymes."""
     colle = lambda r: vues is None or 0.6 * vues <= r["stargazers_count"] <= 2 * vues
     tri = sorted(trouves, key=lambda r: -r["stargazers_count"])
     # le dépôt d'un site GitHub Pages s'appelle « nom.github.io »
@@ -651,7 +691,8 @@ def choisir_depot(nom, lu, exact, trouves, vues=None):
         proprio_ok = lu and proche(lu.split("/")[0], premier["full_name"].split("/")[0]) > 0.6
         connu = premier["stargazers_count"] >= max(1000, 5 * second)
         if colle(premier) and (proprio_ok or connu or vues):
-            return premier, "trouvé par recherche", []
+            choix, doute = (premier, []) if proprio_ok or vues else departager(nom, sens, memes)
+            return choix, "trouvé par recherche" if choix else "à trancher", doute
     voisins = [r for r in tri if r not in memes and len(norm(nom)) >= 5 and r["stargazers_count"] >= 1000
                and norm(nom) in norm(r["full_name"].split("/")[1])]
     # moins de 100 étoiles : souvent une imitation d'un logiciel connu, on ne la propose pas
@@ -684,9 +725,10 @@ def verifier_outil(f, ecran):
     vues = etoiles_ecran(f["nom"], ecran)
     # dépôt peu connu : chercher aussi un original plus célèbre
     trouves = [] if exact and exact["stargazers_count"] >= 1000 else chercher_depots(cible)
-    r, statut, cand = choisir_depot(cible, lu, exact, trouves, vues)
+    sens = f"{f['categorie']} {f['utilite']}"
+    r, statut, cand = choisir_depot(cible, lu, exact, trouves, vues, sens)
     if not r and statut == "introuvable" and norm(f["nom"]) != norm(cible):
-        r, statut, cand = choisir_depot(f["nom"], None, None, chercher_depots(f["nom"]), vues)
+        r, statut, cand = choisir_depot(f["nom"], None, None, chercher_depots(f["nom"]), vues, sens)
     f.update(statut_lien=statut, lien=r["html_url"] if r else None, candidats=[c["html_url"] for c in cand])
     if r:
         f.update(etoiles=r["stargazers_count"], licence=(r.get("license") or {}).get("spdx_id"), maj=r["pushed_at"][:10],

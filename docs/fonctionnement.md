@@ -107,9 +107,14 @@ donnees/<id>/          une vidéo
   brut.json            réponse de l'IA
   fiches.json          fiches après contrôle des liens
   envois.json          suivi des envois Telegram
+  messages.json        numéros des messages, pour les modifier si les fiches changent
 ```
 
-Pour refaire une étape, supprime son fichier et ceux des étapes suivantes : par exemple `brut.json` et `fiches.json` pour refaire la rédaction. Une fois les fichiers lourds supprimés, la rédaction se refait sans images, et refaire `voix.json` ou `ecran.json` retélécharge la vidéo.
+**`fiches.md` et Telegram restent alignés.** Si tu traites une vidéo en ligne de commande, le bot envoie ses fiches définitives dans les minutes qui suivent, quand sa file est vide. Au premier lancement, les fiches déjà présentes sont laissées de côté (`"ignore"` dans `envois.json`) : renvoie le lien au bot pour les recevoir.
+
+Si des fiches déjà envoyées changent ensuite, le bot modifie le message d'origine, sans notification. Les messages envoyés avant cette version ne sont pas modifiables : leur numéro n'avait pas été gardé.
+
+Pour refaire une étape, supprime son fichier et ceux des étapes suivantes : par exemple `brut.json` et `fiches.json` pour refaire la rédaction. Une fois les fichiers lourds supprimés, la rédaction se refait sans images, et refaire `voix.json` ou `ecran.json` retélécharge la vidéo. Si le contenu des fiches change, le bot modifie ses messages Telegram.
 
 ## Contrôles de sécurité du code
 

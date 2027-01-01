@@ -52,6 +52,22 @@ class T(unittest.TestCase):
         with mock.patch.object(v, "chercher_web", side_effect=RuntimeError("HTTP 202")):
             f = dict(nom="X", categorie=""); v.verifier_web(f)
         self.assertIn("en panne", f["statut_lien"])
+    def test_homonymes_departages_par_le_sens(self):
+        r = lambda n, s, d, *t: dict(R(n, s), description=d, topics=list(t))
+        images = r("onevcat/Kingfisher", 24432, "A lightweight, pure-Swift library for downloading and caching images from the web.", "kingfisher", "swift")
+        secrets = r("mongodb/kingfisher", 1389, "Detect secrets. Validate them live.", "secret-scanning")
+        sens = "Sécurité secrets Détecter des secrets dans les dépôts."
+        self.assertEqual(v.choisir_depot("Kingfisher", None, None, [images, secrets], None, sens), (secrets, "trouvé par recherche", []))
+        # le projet connu correspond : l'homonyme ne le détrône pas
+        self.assertEqual(v.choisir_depot("Kingfisher", None, None, [images, secrets], None, "Télécharger des images du web")[0], images)
+        # un indice trop mince, ou un homonyme trop peu connu : on ne tranche pas, le plus proche du sens en tête
+        petit = dict(secrets, stargazers_count=638)
+        self.assertEqual(v.choisir_depot("Kingfisher", None, None, [images, petit], None, sens), (None, "à trancher", [petit, images]))
+        # aucun ne correspond et deux sont connus
+        self.assertEqual(v.choisir_depot("Kingfisher", None, None, [images, secrets], None, "Cuisine")[1], "à trancher")
+        # seul de son nom, description vide ou étoiles vues à l'écran : comme avant
+        self.assertEqual(v.choisir_depot("Kingfisher", None, None, [r("a/kingfisher", 5000, None)], None, sens)[1], "trouvé par recherche")
+        self.assertEqual(v.choisir_depot("Kingfisher", None, None, [images, secrets], 24000, sens)[0], images)
     def test_nom_voisin(self):
         self.assertEqual(v.choisir_depot("UI UX Pro Max", None, None, [R("n/ui-ux-pro-max-skill", 90000)])[1], "à trancher")
     def test_texte_facebook_sans_compteurs(self):

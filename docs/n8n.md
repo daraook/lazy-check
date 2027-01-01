@@ -74,7 +74,7 @@ docker stop veille-n8n
 
 Ce qui se passe ensuite :
 
-- le premier lien attend que n8n soit prêt, 90 secondes environ sur un portable de 2017 ;
+- pendant que n8n démarre (90 secondes environ sur un portable de 2017), le bot télécharge et analyse déjà la vidéo ;
 - les suivants passent tout de suite, tant que le délai n'est pas écoulé ;
 - si n8n n'est pas prêt après 5 minutes, le bot traite le lien sans lui.
 
