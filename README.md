@@ -33,6 +33,7 @@ Et puis :
 - 📱 **Rien à stocker sur le téléphone.** Tu partages le lien au bot, et tu continues à scroller.
 - ⚡ **Un seul geste.** Plus de capture, de téléchargement ni de note à recopier.
 - 🗂 **Ta propre base de ressources.** Chaque fiche arrive sur Telegram et reste aussi sur ta machine, avec le lien de la vidéo d'origine.
+- 🔍 **Tout se retrouve.** Écris « osint » ou « montage vidéo » à ton bot : il cherche dans tes fiches, directement sur ta machine et sans IA.
 - 🔎 **De quoi juger.** Lien retrouvé et contrôlé, étoiles GitHub, licence, date de mise à jour, projet archivé ou non, et réserves citées dans la vidéo.
 - 🔌 **Ton IA, pas la nôtre.** Une API gratuite, payante, un modèle local ou l'agent que tu utilises déjà.
 
@@ -144,7 +145,7 @@ Le bot Telegram seul suffit à la plupart des gens. [n8n](https://n8n.io) ajoute
 
 - **Restent chez toi** : la vidéo et le son.
 - **Passent par Telegram** : tes liens et tes fiches, si tu utilises le bot. Une copie complète reste sur ta machine.
-- **Partent vers l'IA choisie** : la description, le texte transcrit, le texte lu à l'écran et, selon l'IA, jusqu'à 6 images. Avec un modèle local et sans secours en ligne, rien ne sort vers une IA.
+- **Partent vers l'IA choisie** : la description, le texte transcrit, le texte lu à l'écran, les noms des sujets que tu utilises déjà et, selon l'IA, jusqu'à 6 images. Avec un modèle local et sans secours en ligne, rien ne sort vers une IA.
 - **Servent à chercher les liens** : le nom de l'outil et parfois quelques mots de contexte, envoyés à GitHub, YouTube ou DuckDuckGo.
 - **Le bot n'obéit qu'à toi** : tout autre compte Telegram est ignoré.
 
@@ -166,7 +167,6 @@ Ces fonctions **n'existent pas encore** :
 
 - [ ] **Survendu ou pas ?** Comparer ce que promet la vidéo avec ce que fait vraiment le projet.
 - [ ] **Selon ton profil.** Tu décris ton métier et ton niveau, l'IA te dit si l'outil te sera utile et pour quoi faire.
-- [ ] **Retrouver une fiche** depuis Telegram, par mot-clé ou par sujet.
 - [ ] **Trois suggestions par semaine** parmi les fiches que tu n'as pas encore essayées.
 - [ ] Fiabiliser YouTube et valider davantage de sites.
 - [ ] Lire les publications sans image ni vidéo.

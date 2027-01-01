@@ -89,6 +89,19 @@ Prends un bot réservé à ce projet. Il n'obéira qu'à cet identifiant, en con
 
 Envoie `/start` à ton bot, puis partage-lui une vidéo. `/file` affiche les liens en attente.
 
+### Retrouver une fiche
+
+Écris un ou plusieurs mots **sans lien** : le bot cherche dans toutes tes fiches, même les anciennes.
+
+| Tu écris | Tu obtiens |
+|---|---|
+| `osint` | les fiches sur ce sujet, 5 par page |
+| `astuce seo` | seulement les astuces sur le SEO |
+| `hubspot` | aussi les fiches où la vidéo ne fait que citer ce nom |
+| `/sujets` | tes sujets les plus fournis |
+
+Touche un numéro pour ouvrir la fiche complète, ◀ ▶ pour tourner les pages. Accents, majuscules et pluriels ne comptent pas, et une petite faute de frappe est rattrapée. L'IA choisit le sujet de chaque fiche : elle reprend un de tes sujets s'il convient, sinon elle en crée un. La recherche compare des mots, pas des idées : si tu ne trouves pas, essaie un synonyme ou un seul mot. `/cherche osint` fait la même chose.
+
 ## 3. Démarrage automatique (facultatif)
 
 Avec systemd, le bot démarre tout seul, sans droits administrateur, et reste isolé du reste de ton dossier personnel :

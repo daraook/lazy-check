@@ -35,6 +35,7 @@ And then:
 - 📱 **Nothing to store on your phone.** Share the link with the bot and keep scrolling.
 - ⚡ **One gesture.** No more screenshots, downloads or notes to copy.
 - 🗂 **Your own resource library.** Every card lands on Telegram and stays on your machine, with the link to the original video.
+- 🔍 **Everything can be found again.** Type “osint” or “montage vidéo” to your bot: it searches your cards, right on your machine and without AI. Cards are in French, so search in French or by name.
 - 🔎 **Enough to judge.** Link found and checked, GitHub stars, licence, last update, archived or not, and any caveats mentioned in the video.
 - 🔌 **Your AI, not ours.** A free or paid API, a local model, or the agent you already use.
 
@@ -214,7 +215,7 @@ For an online API, `cle` is the **name** of the line to read in `.env`, not the 
 
 - **Stays with you**: the video and the audio.
 - **Goes through Telegram**: your links and cards, if you use the bot. A full copy stays on your machine.
-- **Sent to the AI you chose**: the description, the transcript, the on-screen text and, depending on the AI, up to 6 images. With a local model and no online fallback, nothing is sent to an AI.
+- **Sent to the AI you chose**: the description, the transcript, the on-screen text, the topic names you already use and, depending on the AI, up to 6 images. With a local model and no online fallback, nothing is sent to an AI.
 - **Used to find links**: the tool's name and sometimes a few words of context, sent to GitHub, YouTube or DuckDuckGo.
 - **The bot obeys only you**: every other Telegram account is ignored.
 
@@ -236,7 +237,6 @@ These features **do not exist yet**:
 
 - [ ] **Oversold or not?** Compare what the video promises with what the project really does.
 - [ ] **Based on your profile.** Describe your job and level, and the AI tells you whether the tool is useful to you, and for what.
-- [ ] **Find a card** from Telegram, by keyword or topic.
 - [ ] **Three suggestions a week** among the cards you haven't tried yet.
 - [ ] Make YouTube more reliable and validate more sites.
 - [ ] Read posts with neither image nor video.

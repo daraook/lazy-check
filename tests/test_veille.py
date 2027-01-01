@@ -88,4 +88,9 @@ class T(unittest.TestCase):
     def test_json_sale(self):
         f = v.extraire_json('Voici:\n```json\n{"fiches":[{"type":"outil","nom":"S","depot":"ETHAN / SELL","etapes":null},{"type":"pirate","nom":"z"}]}\n```')
         self.assertEqual((len(f), f[0]["depot"], f[0]["etapes"]), (1, "ETHAN/SELL", []))
+class Consigne(unittest.TestCase):
+    def test_outils_d_une_astuce_gardent_leur_fiche(self):  # l'IA les fondait dans "etapes" : ni fiche, ni lien
+        self.assertIn("AUSSI sa propre fiche outil", v.CONSIGNE)
+
+
 if __name__ == "__main__": unittest.main()

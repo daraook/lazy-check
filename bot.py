@@ -8,6 +8,7 @@ import hashlib, html, json, os, re, sys, threading, time
 import urllib.error, urllib.request
 from datetime import datetime, timedelta, timezone
 import atelier
+import recherche
 import veille as v
 
 FILE = v.DONNEES / "file_attente.json"
@@ -15,7 +16,8 @@ N8N_VOULU = v.DONNEES / ".n8n_voulu"  # drapeau lu par n8n/a_la_demande.py : le 
 VERROU = threading.Lock()
 REPRISES = (120, 600, 1800, 10800, 43200)  # secondes avant chaque nouvel essai
 AIDE = ("Partage-moi un lien TikTok, YouTube, Instagram, Facebook, X, LinkedIn... : je te renvoie les fiches.\n\n"
-        "/file : liens en attente\n\nCompte 1 à 3 minutes par vidéo, plus si le réseau est lent.")
+        "Écris un ou plusieurs mots, sans lien, et je cherche dans tes fiches. Par exemple : osint, ou montage vidéo.\n\n"
+        "/sujets : tes sujets les plus fournis\n/file : liens en attente\n\nCompte 1 à 3 minutes par vidéo, plus si le réseau est lent.")
 
 
 def api(methode, delai=20, **p):
@@ -23,8 +25,10 @@ def api(methode, delai=20, **p):
     return r.get("result")
 
 
-def envoyer(texte, repondre_a=None):
+def envoyer(texte, repondre_a=None, boutons=None):
     p = dict(chat_id=MOI, text=texte, parse_mode="HTML", link_preview_options=dict(is_disabled=True))
+    if boutons:
+        p["reply_markup"] = dict(inline_keyboard=boutons)
     if repondre_a:
         p["reply_parameters"] = dict(message_id=repondre_a, allow_sending_without_reply=True)
     for essai in range(4):
@@ -68,6 +72,8 @@ def recevoir(m):
         q = file_lire()
         envoyer("\n".join(f"• {html.escape(x['lien'])}" for x in q)[:3900] or "Rien en attente.", n); return
     L = liens_du_message(m)
+    if t and not L and demande(t, n):
+        return
     bons = [l for l in L if v.lien_autorise(l)]
     refuses = [l for l in L if l not in bons]
     print(f"message reçu : {len(bons)} lien(s) accepté(s), {len(refuses)} refusé(s)", flush=True)
@@ -79,13 +85,141 @@ def recevoir(m):
     envoyer(f"Reçu. {len(q)} lien{'s' if len(q) > 1 else ''} en file.", n)
 
 
+# ---------- recherche ----------
+PAR_PAGE = 5
+ICONES = dict(outil="🛠", ressource="🎓", astuce="💡", tuto="📋", presentation="🎤", rien="🗑")
+
+
+def demande(t, n):
+    """Message sans lien : une recherche. Faux si ce n'en est pas une. Une erreur ici ne doit jamais rendre le bot sourd."""
+    commande, _, reste = t.partition(" ")
+    commande = commande.split("@")[0].lower() if t.startswith("/") else None
+    try:
+        if commande == "/sujets":
+            envoyer(*liste_sujets(n))
+        elif commande in ("/cherche", "/chercher", "/recherche"):
+            envoyer(*page(reste, 0, n)) if reste.strip() else envoyer("Écris les mots après la commande. Par exemple : /cherche osint", n)
+        elif commande:
+            return False
+        elif re.search(r"(?:^|\s)(?:http://\S|(?:[\w-]+\.)+[a-z]{2,}/\S)", t, re.I):
+            envoyer("Pour une vidéo, envoie le lien complet : il commence par https://", n)
+        else:
+            envoyer(*page(t, 0, n))
+    except Exception as e:
+        print("recherche ratée :", type(e).__name__, str(e)[:200], flush=True)
+        envoyer("La recherche a échoué. Le détail est dans le journal du bot.", n)
+    return True
+
+
+def bouton(texte, donnees):
+    """Telegram refuse plus de 64 octets par bouton."""
+    return [dict(text=texte, callback_data=donnees)] if len(donnees.encode()) <= 64 else []
+
+
+def page(question, debut=0, n=None, sujet=False):
+    """Une page de résultats, par mots ou par sujet : (texte, message auquel répondre, boutons)."""
+    question = " ".join(question.split())[:200]
+    L, mode = (recherche.par_sujet(question), "tous") if sujet else recherche.chercher(question)
+    dite = html.escape(question)
+    if not L:
+        return f"Rien trouvé pour « {dite} ».\nEssaie un seul mot, ou /sujets pour voir ce que tu as.", n, None
+    if len(L) == 1 and mode == "tous":
+        blocs = en_entier(L[0])
+        return blocs[0], n, [bouton("Voir en entier", "f:" + L[0]["ref"])] if len(blocs) > 1 else None
+    debut = debut if 0 <= debut < len(L) else 0
+    titre = f"🔎 <b>{dite}</b> · {len(L)} fiche{'s' if len(L) > 1 else ''}"
+    if mode == "partiel":
+        titre += "\nAucune ne réunit tous ces mots. Les plus proches :"
+    elif mode != "tous":
+        titre += f"\nRien d'exact. Résultats pour « {html.escape(mode)} » :"
+    vues = L[debut:debut + PAR_PAGE]
+    q = question if len(question.encode()) <= 54 else recherche.plier(question)  # les accents prennent deux octets
+    genre = "c" if sujet else "s"
+    fleches = (bouton("◀", f"{genre}:{debut - PAR_PAGE}:{q}") if debut else []) + (bouton("▶", f"{genre}:{debut + PAR_PAGE}:{q}") if debut + PAR_PAGE < len(L) else [])
+    if len(L) > PAR_PAGE:
+        titre += f" · {debut + 1} à {debut + len(vues)}" if mode == "tous" else ""
+    lignes = [titre] + [resultat(i, f) for i, f in enumerate(vues, debut + 1)]
+    lignes.append("Touche un numéro pour ouvrir la fiche." if fleches or len(L) <= PAR_PAGE else "Ajoute un mot pour réduire la liste.")
+    return "\n\n".join(lignes), n, [r for r in ([b for i, f in enumerate(vues, debut + 1) for b in bouton(str(i), "f:" + f["ref"])], fleches) if r]
+
+
+def resultat(i, f):
+    c = lambda s, k: html.escape(s if len(s) <= k else s[:k - 1].rstrip() + "…")
+    L = [f"{i}. {ICONES[f['type']]} <b>{c(f.get('nom') or 'Sans titre', 100)}</b>" + (f" · {c(f['categorie'], 40)}" if f.get("categorie") else ""), c(f.get("utilite") or "", 180)]
+    if f.get("extrait"):
+        L.append(f"<i>↳ {c(f['extrait'], 160)}</i>")
+    if f.get("lien") and len(f["lien"]) <= 200:
+        L.append(html.escape(f["lien"]))
+    return "\n".join(x for x in L if x)
+
+
+def en_entier(f):
+    """La fiche complète, avec ce que disent les autres vidéos sur le même sujet. Coupée entre deux lignes si elle dépasse la limite de Telegram."""
+    V = f["variantes"]
+    sans_double = lambda c: list(dict.fromkeys(x[c] for x in V if x.get(c)))
+    f = dict(f, etapes=list(dict.fromkeys(e for x in V for e in x.get("etapes") or [])), limites=" / ".join(sans_double("limites")))
+    plus = [f"➕ {x.get('categorie') or 'Autre vidéo'} : {x.get('utilite')}" for x in V[1:] if (x.get("categorie"), x.get("utilite")) != (f.get("categorie"), f.get("utilite"))]
+    plus += ["🗣 La vidéo dit : " + t for t in sans_double("dit_par_la_video")] + ["🎬 " + s for s in sans_double("source") if s != f.get("source")]
+    blocs = [""]
+    for l in [*fiche_html(f).split("\n"), *(html.escape(" ".join(p.split())) for p in plus)]:
+        if blocs[-1] and len(blocs[-1]) + len(l) > 3900:
+            blocs.append("")
+        blocs[-1] += ("\n" if blocs[-1] else "") + l
+    return blocs
+
+
+def liste_sujets(n=None):
+    S = recherche.sujets()
+    if not S:
+        return "Aucune fiche pour l'instant. Partage-moi un lien.", n, None
+    B = [b for nom, k in S for b in bouton(f"{nom} ({k})", "c:0:" + nom)]
+    return "🗂 <b>Tes sujets les plus fournis</b>\nTouche un sujet, ou écris un mot.", n, [B[i:i + 2] for i in range(0, len(B), 2)]
+
+
+def toucher(c):
+    """Un bouton a été touché. L'auteur du message est le bot : c'est la personne qui touche qu'on contrôle."""
+    m = c.get("message") or {}
+    if str((c.get("from") or {}).get("id")) != MOI or str((m.get("chat") or {}).get("id")) != MOI:
+        return
+    try:
+        genre, _, reste = (c.get("data") or "").partition(":")
+        try:
+            api("answerCallbackQuery", callback_query_id=c["id"])  # éteint le sablier du bouton
+        except OSError as e:  # touché pendant que le PC était éteint : trop tard pour répondre, pas pour agir
+            print("bouton :", type(e).__name__, flush=True)
+        if genre == "f":
+            f = recherche.retrouver(reste)
+            for b in en_entier(f) if f else ["Cette fiche a changé depuis. Relance la recherche."]:
+                envoyer(b, m.get("message_id"))
+        elif genre in ("s", "c"):
+            debut, _, question = reste.partition(":")
+            texte, _, boutons = page(question, int(debut), sujet=genre == "c")
+            if (m.get("text") or "").startswith("🔎"):  # tourner la page sans empiler les messages
+                modifier(m["message_id"], texte, boutons)
+            else:
+                envoyer(texte, m.get("message_id"), boutons)
+    except Exception as e:
+        print("bouton raté :", type(e).__name__, str(e)[:200], flush=True)
+        envoyer("Ça n'a pas marché. Relance la recherche.", m.get("message_id"))
+
+
+def annoncer_commandes():
+    """Remplit le menu « / » de Telegram. Sans gravité si ça échoue."""
+    try:
+        api("setMyCommands", commands=[dict(command=c, description=d) for c, d in (("cherche", "Chercher dans mes fiches"), ("sujets", "Voir mes sujets"), ("file", "Liens en attente"))])
+    except (OSError, ValueError) as e:
+        print("menu des commandes :", type(e).__name__, flush=True)
+
+
 def ecouter():
     suite = 0
     while True:
         try:
-            for u in api("getUpdates", 70, offset=suite, timeout=50, allowed_updates=["message"]) or []:
+            for u in api("getUpdates", 70, offset=suite, timeout=50, allowed_updates=["message", "callback_query"]) or []:
                 if "message" in u:
                     recevoir(u["message"])
+                elif "callback_query" in u:
+                    toucher(u["callback_query"])
                 suite = u["update_id"] + 1
         except urllib.error.HTTPError as e:
             print("Telegram : HTTP", e.code, "(un autre programme utilise ce bot)" if e.code == 409 else "", flush=True); time.sleep(20)
@@ -96,7 +230,7 @@ def ecouter():
 # ---------- réponse ----------
 def fiche_html(f, court=False):
     e = lambda s: html.escape(str(s or ""))
-    icone = dict(outil="🛠", ressource="🎓", astuce="💡", tuto="📋", presentation="🎤", rien="🗑")[f["type"]]
+    icone = ICONES[f["type"]]
     L = [f"{icone} <b>{e(f['nom'] or 'Rien d’utile')}</b>" + (f" · {e(f['categorie'])}" if f["categorie"] else ""), e(f["utilite"])]
     if f.get("lien"):
         etoiles = f" · ⭐ {f['etoiles'] / 1000:.1f}k" if (f.get("etoiles") or 0) >= 1000 else f" · ⭐ {f['etoiles']}" if f.get("etoiles") is not None else ""
@@ -199,10 +333,10 @@ def a_envoyer():
     return prets
 
 
-def modifier(numero, texte):
+def modifier(numero, texte, boutons=None):
     """Remplace le texte d'un message déjà envoyé, sans notification."""
     try:
-        api("editMessageText", chat_id=MOI, message_id=numero, text=texte, parse_mode="HTML", link_preview_options=dict(is_disabled=True))
+        api("editMessageText", chat_id=MOI, message_id=numero, text=texte, parse_mode="HTML", link_preview_options=dict(is_disabled=True), **(dict(reply_markup=dict(inline_keyboard=boutons)) if boutons else {}))
     except urllib.error.HTTPError as e:
         raison = e.read(500).decode(errors="replace")
         if e.code != 400:
@@ -428,5 +562,6 @@ if __name__ == "__main__":
     preparer_synchro()
     atelier.servir(envoyer_fiches)
     threading.Thread(target=ecouter, daemon=True).start()
+    threading.Thread(target=annoncer_commandes, daemon=True).start()
     print("bot démarré", flush=True)
     travailler()

@@ -83,7 +83,8 @@ Une copie de chaque envoi à Google est gardée dans `donnees/<id>/envoye_a_goog
 
 ```
 veille.py              les étapes : télécharger, écouter, lire, rédiger, contrôler
-bot.py                 Telegram, file d'attente, reprises, envoi
+bot.py                 Telegram, file d'attente, reprises, envoi, affichage des recherches
+recherche.py           recherche dans les fiches, sur ta machine
 atelier.py             API locale appelée par n8n, et enchaînement sans n8n
 reglages.json          réglages par défaut, sans aucune clé
 .env.example           modèle du fichier de clés
